@@ -12,7 +12,7 @@ softdepend:
 commands:
   ndh:
     description: Comando principal de ndhSurvival con subcomandos y autocompletado.
-    usage: /ndh <ayuda|barrendero|creeper|enderchest|estadisticas|estado|inventario|modulos|progresion|recargar|rtp|saludo|telegram>
+    usage: /ndh <ayuda|barrendero|creeper|enderchest|estadisticas|estado|inventario|modulos|progresion|recargar|rtp|saludo|telegram|tpa|tpaqui>
     aliases:
       - ndhsurvival
   rtp:
@@ -45,6 +45,10 @@ permissions:
       rtp.use: true
       rtp.bypass.cooldown: true
       rtp.bypass.warmup: true
+      ndh.tpa.use: true
+      ndh.tpaqui.use: true
+      ndh.tpa.bypass.cooldown: true
+      ndh.tpa.bypass.warmup: true
 
   creeperask.admin:
     description: Permite activar o desactivar CreeperAsk (/ndh creeperask).
@@ -106,4 +110,17 @@ permissions:
     default: op
   rtp.bypass.warmup:
     description: Permite teletransportarse con /rtp al instante sin esperar quieto (warmup).
+    default: op
+
+  ndh.tpa.use:
+    description: Permite usar /ndh tpa y responder solicitudes de teletransporte.
+    default: true
+  ndh.tpaqui.use:
+    description: Permite pedir a otro jugador que venga con /ndh tpaqui.
+    default: true
+  ndh.tpa.bypass.cooldown:
+    description: Permite enviar solicitudes TPA sin cooldown.
+    default: op
+  ndh.tpa.bypass.warmup:
+    description: Permite teletransportarse con TPA al instante, sin warmup.
     default: op

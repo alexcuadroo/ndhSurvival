@@ -100,10 +100,26 @@ quedan pendientes de decisión.
 - [ ] `/ndh quien <jugador>` y `/ndh buscar <texto>`.
 - [ ] `/ndh diagnostico` con TPS, MSPT, entidades y chunks.
 - [ ] `/ndh respaldo crear|listar|restaurar`.
-- [ ] `/ndh tpa` y `/ndh tpaqui`.
+- [x] `/ndh tpa` y `/ndh tpaqui`.
 - [ ] `/ndh hogar` y `/ndh hogares`.
 - [ ] Auditoría básica de acciones administrativas.
 - [ ] `messages.yml` con los textos de InvSee, CreeperAsk y GUI.
+
+### Implementado: TPA
+
+- [x] Solicitud con `/ndh tpa <jugador>` para ir al destino.
+- [x] Solicitud con `/ndh tpaqui <jugador>` para traer al destino.
+- [x] Aceptar, rechazar y cancelar con botones clicables en el chat.
+- [x] Cooldown configurable y bypass por permiso.
+- [x] Warmup configurable, cancelación al moverse, recibir daño, morir o
+      teletransportarse.
+- [x] Caducidad de solicitudes y limpieza periódica.
+- [x] Lista de ignorados con `/ndh tpa ignorar|desbloquear`.
+- [x] Estado con `/ndh tpa estado`.
+- [x] Permisos `ndh.tpa.use`, `ndh.tpaqui.use`, `ndh.tpa.bypass.cooldown` y
+      `ndh.tpa.bypass.warmup`.
+- [x] Configuración `tpa` en `config.yml`.
+- [x] Tests de `TpaRequestManager` y `TpaConfig`.
 
 ---
 

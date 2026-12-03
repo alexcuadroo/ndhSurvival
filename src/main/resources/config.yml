@@ -50,8 +50,10 @@ progresion:
 #   /ndh estadisticas <activar|desactivar|estado|recargar>
 #   /ndh rtp <activar|desactivar|estado|recargar|tp|limpiarcooldown>
 #   /ndh progresion <estado|calendario|activar|desactivar|iniciar|pausar|continuar|dia|reiniciar|recargar>
+#   /ndh tpa <jugador|aceptar|rechazar|cancelar|ignorar|desbloquear|estado>
+#   /ndh tpaqui <jugador>
 #   /ndh estado
-#   /ndh modulos <creeper|inventarios|saludo|telegram|barrendero|estadisticas|rtp|progresion> <activar|desactivar|estado>
+#   /ndh modulos <creeper|inventarios|saludo|telegram|barrendero|estadisticas|rtp|progresion|tpa> <activar|desactivar|estado>
 #   /ndh recargar [todos|<modulo>]
 #   /ndh ayuda
 #
@@ -223,3 +225,29 @@ rtp:
     cancelled-damage: "{prefix} <red>Teletransporte cancelado porque recibiste daño.</red>"
     teleport-success: "{prefix} <green>¡Has sido teletransportado a un lugar seguro! <gray>({x}, {y}, {z})</gray></green>"
     search-failed: "{prefix} <red>No se pudo encontrar un lugar seguro tras {attempts} intentos. Inténtalo de nuevo en unos momentos.</red>"
+
+# ----------------------------------------------------------
+# 6. Módulo TPA
+# Solicitudes de teletransporte entre jugadores (/ndh tpa y /ndh tpaqui).
+# ----------------------------------------------------------
+tpa:
+  enabled: true
+
+  # Tiempo que una solicitud espera respuesta antes de caducar
+  request-timeout-seconds: 60
+
+  # Tiempo de espera entre solicitudes del mismo jugador
+  cooldown-seconds: 30
+
+  # Tiempo que el jugador debe permanecer quieto antes de teletransportarse
+  warmup-seconds: 3
+  cancel-on-move: true
+  cancel-on-damage: true
+
+  # Máximo de solicitudes pendientes que puede acumular un jugador
+  max-pending-requests: 5
+
+  # Puedes sobrescribir cualquier mensaje del módulo. Las claves que no
+  # aparezcan aquí usan el texto por defecto del plugin.
+  messages:
+    prefix: "<aqua>[TPA]</aqua>"

@@ -23,6 +23,7 @@ graph TD
     MM --> M6["RtpModule"]
     MM --> M7["ProgresionModule"]
     MM --> M8["SaludoModule"]
+    MM --> M9["TpaModule"]
     MM --> MX["Futuro Módulo..."]
 
     CR --> C1["AyudaSubCommand ('ayuda')"]
@@ -38,6 +39,8 @@ graph TD
     CR --> C11["RtpAdminSubCommand ('rtp')"]
     CR --> C12["ProgresionSubCommand ('progresion')"]
     CR --> C13["SaludoSubCommand ('saludo')"]
+    CR --> C14["TpaSubCommand ('tpa')"]
+    CR --> C15["TpaQuiSubCommand ('tpaqui')"]
 ```
 
 ---
@@ -87,6 +90,7 @@ dev.ndh.survival/
     ├── rtp/                             # Teletransporte aleatorio seguro
     ├── saludo/                          # Títulos y mensajes de bienvenida
     ├── sharestats/                      # Sincronización global de salud/hambre/efectos
+    ├── tpa/                             # Solicitudes de teletransporte entre jugadores
     └── <nuevo_modulo>/                  # Nuevas funciones
 ```
 
@@ -282,6 +286,7 @@ Edita `dev/ndh/survival/NdhSurvivalPlugin.java` y añade tu módulo en el métod
         moduleManager.registerModule(new BarrenderoModule(this));
         moduleManager.registerModule(new ShareStatsModule(this));
         moduleManager.registerModule(new RtpModule(this));
+        moduleManager.registerModule(new TpaModule(this));
         moduleManager.registerModule(new MochilaModule(this)); // <-- Tu nuevo módulo
     }
 ```

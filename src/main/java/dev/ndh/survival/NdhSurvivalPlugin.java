@@ -8,6 +8,7 @@ import dev.ndh.survival.modules.invsee.InvSeeModule;
 import dev.ndh.survival.modules.jointg.JoinTgModule;
 import dev.ndh.survival.modules.rtp.RtpModule;
 import dev.ndh.survival.modules.sharestats.ShareStatsModule;
+import dev.ndh.survival.modules.tpa.TpaModule;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -50,6 +51,7 @@ public final class NdhSurvivalPlugin extends JavaPlugin {
         moduleManager.registerModule(new BarrenderoModule(this));
         moduleManager.registerModule(new ShareStatsModule(this));
         moduleManager.registerModule(new RtpModule(this));
+        moduleManager.registerModule(new TpaModule(this));
     }
 
     @Override

@@ -13,7 +13,8 @@ import org.bukkit.command.CommandSender;
 public final class ModulosSubCommand implements NdhSubCommand {
     private static final Map<String, String> MODULES = Map.of(
             "creeper", "creeperask", "inventarios", "invsee", "telegram", "jointg", "saludo", "saludo",
-            "barrendero", "barrendero", "estadisticas", "sharestats", "rtp", "rtp", "progresion", "progresion");
+            "barrendero", "barrendero", "estadisticas", "sharestats", "rtp", "rtp", "progresion", "progresion",
+            "tpa", "tpa");
     private final NdhSurvivalPlugin plugin;
 
     /**

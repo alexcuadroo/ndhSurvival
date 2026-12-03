@@ -281,15 +281,15 @@ Para sanciones serias se integrará LiteBans o un plugin equivalente.
 
 ### 3.1. TPA / TPAHERE — `/ndh tpa`, `/ndh tpaqui`
 
-**Prioridad:** máxima dentro de jugadores.
+**Prioridad:** máxima dentro de jugadores. **Estado: implementado.**
 
 - Solicitud con aceptar/rechazar y expiración.
 - Warmup, cancelar al moverse o recibir daño.
 - Cooldown por rango.
-- Lista de ignorados.
+- Lista de ignorados (en memoria por ahora; persistencia pendiente).
 - `/ndh tpa <jugador>` y `/ndh tpaqui <jugador>`.
 
-**Permisos:** `ndh.tpa`, `ndh.tpaqui`, `ndh.tpa.bypass`.
+**Permisos:** `ndh.tpa.use`, `ndh.tpaqui.use`, `ndh.tpa.bypass.cooldown`, `ndh.tpa.bypass.warmup`.
 
 **Esfuerzo:** bajo-medio.
 
