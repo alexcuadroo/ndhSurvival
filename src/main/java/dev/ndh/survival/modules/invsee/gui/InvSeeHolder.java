@@ -38,6 +38,7 @@ public class InvSeeHolder implements InventoryHolder {
     private PlayerInventoryData backingData;
     private boolean online;
     private boolean updating = false;
+    private boolean modificationPending = false;
 
     public InvSeeHolder(UUID targetUuid, String targetName, PlayerInventoryData initialData, boolean online) {
         this.targetUuid = targetUuid;
@@ -87,6 +88,29 @@ public class InvSeeHolder implements InventoryHolder {
         return updating;
     }
 
+    /**
+     * Indica si hay una edición pendiente de aplicarse en el siguiente tick.
+     * El refresco automático debe respetar este estado para no sobrescribirla.
+     *
+     * @return {@code true} si hay una edición pendiente
+     */
+    public boolean isModificationPending() {
+        return modificationPending;
+    }
+
+    /**
+     * Marca que el jugador ha modificado el GUI y la edición se aplicará en el
+     * siguiente tick.
+     */
+    public void markModificationPending() {
+        this.modificationPending = true;
+    }
+
+    /** Limpia el estado de edición pendiente. */
+    public void clearModificationPending() {
+        this.modificationPending = false;
+    }
+
     public static boolean isDecorativeOrActionSlot(int rawSlot) {
         if (rawSlot < 0 || rawSlot >= GUI_SIZE) {
             return false;
@@ -94,7 +118,9 @@ public class InvSeeHolder implements InventoryHolder {
         if (rawSlot >= 36 && rawSlot <= 44) {
             return true;
         }
-        return rawSlot == 49 || rawSlot == 51 || rawSlot == 53;
+        // El espejo de la mano principal es solo lectura: la mano se edita
+        // desde su slot real de la hotbar para evitar duplicaciones.
+        return rawSlot == SLOT_MAINHAND_MIRROR || rawSlot == 49 || rawSlot == 51 || rawSlot == 53;
     }
 
     public void pullFromOnlinePlayer(Player target) {
@@ -148,20 +174,17 @@ public class InvSeeHolder implements InventoryHolder {
         }
     }
 
-    public void readGuiIntoBackingData(boolean preferMainhandMirror) {
+    public void readGuiIntoBackingData() {
         if (updating) return;
         updating = true;
         try {
             int heldSlot = backingData.getSelectedHotbarSlot();
             int heldGuiSlot = 27 + heldSlot;
 
-            if (preferMainhandMirror) {
-                ItemStack mirrorItem = cloneOrNull(inventory.getItem(SLOT_MAINHAND_MIRROR));
-                inventory.setItem(heldGuiSlot, cloneOrNull(mirrorItem));
-            } else {
-                ItemStack hotbarItem = cloneOrNull(inventory.getItem(heldGuiSlot));
-                inventory.setItem(SLOT_MAINHAND_MIRROR, cloneOrNull(hotbarItem));
-            }
+            // El espejo es solo una previsualización: la fuente de verdad es el
+            // slot real de la hotbar.
+            ItemStack hotbarItem = cloneOrNull(inventory.getItem(heldGuiSlot));
+            inventory.setItem(SLOT_MAINHAND_MIRROR, cloneOrNull(hotbarItem));
 
             ItemStack[] storage = backingData.getStorageContents();
             for (int guiSlot = 0; guiSlot < 27; guiSlot++) {
@@ -238,8 +261,8 @@ public class InvSeeHolder implements InventoryHolder {
         inventory.setItem(42, createPane(Material.YELLOW_STAINED_GLASS_PANE,
                 Component.text("⬇ Mano Principal (Hotbar #" + (heldSlot + 1) + ")", NamedTextColor.GOLD, TextDecoration.BOLD),
                 List.of(
-                        Component.text("El slot 52 debajo refleja el item en mano", NamedTextColor.GRAY),
-                        Component.text("(Sincronizado con el slot " + (heldSlot + 1) + " de la hotbar)", NamedTextColor.YELLOW)
+                        Component.text("El slot 52 es una previsualización de solo lectura", NamedTextColor.GRAY),
+                        Component.text("Edita la mano desde el slot " + (heldSlot + 1) + " de la hotbar", NamedTextColor.YELLOW)
                 )));
 
         ItemStack statsItem = new ItemStack(Material.BOOK);

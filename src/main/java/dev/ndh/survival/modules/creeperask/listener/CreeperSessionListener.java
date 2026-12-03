@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.creeperask.listener;
 
+import dev.ndh.survival.modules.creeperask.CreeperAskModule;
 import dev.ndh.survival.modules.creeperask.gui.AskInventoryHolder;
 import dev.ndh.survival.modules.creeperask.gui.GuiManager;
 import dev.ndh.survival.modules.creeperask.session.SessionManager;
@@ -19,10 +20,12 @@ public final class CreeperSessionListener implements Listener {
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private final JavaPlugin plugin;
     private final SessionManager sessionManager;
+    private final CreeperAskModule module;
 
-    public CreeperSessionListener(JavaPlugin plugin, SessionManager sessionManager) {
+    public CreeperSessionListener(JavaPlugin plugin, SessionManager sessionManager, CreeperAskModule module) {
         this.plugin = plugin;
         this.sessionManager = sessionManager;
+        this.module = module;
     }
 
     @EventHandler
@@ -35,9 +38,9 @@ public final class CreeperSessionListener implements Listener {
                     this.sessionManager.accept(player);
                     player.closeInventory();
                 } else if (event.getRawSlot() == GuiManager.DENY_SLOT) {
-                    if (this.sessionManager.deny(player)) {
-                        this.plugin.getServer().broadcast(MINI_MESSAGE.deserialize(
-                                "<red><player></red> <gray>es un cagón, no se animó a ser <yellow>explotado</yellow></gray>",
+                    if (this.sessionManager.deny(player) && this.module.isBroadcastOnDeny()) {
+                        String raw = this.module.getDenyMessage().replace("{player}", player.getName());
+                        this.plugin.getServer().broadcast(MINI_MESSAGE.deserialize(raw,
                                 Placeholder.unparsed("player", player.getName())));
                     }
 

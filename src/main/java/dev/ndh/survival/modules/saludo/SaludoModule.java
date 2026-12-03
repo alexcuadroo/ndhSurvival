@@ -65,7 +65,8 @@ public final class SaludoModule implements SurvivalModule {
                 Math.max(0, config.getInt("saludo.title-fade-in", 20)),
                 Math.max(0, config.getInt("saludo.title-stay", 50)),
                 Math.max(0, config.getInt("saludo.title-fade-out", 20)),
-                config.getString("saludo.chat-join-message", ""));
+                config.getString("saludo.chat-join-message", ""),
+                config.getBoolean("saludo.hide-vanilla-join-message", false));
         listener = current;
         plugin.getServer().getPluginManager().registerEvents(current, plugin);
     }

@@ -14,8 +14,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
 public final class CreeperProximityTask extends BukkitRunnable {
-    private static final double RADIUS = 5.0;
-    private static final double RADIUS_SQUARED = RADIUS * RADIUS;
     private final JavaPlugin plugin;
     private final CreeperAskModule module;
     private final SessionManager sessionManager;
@@ -32,6 +30,9 @@ public final class CreeperProximityTask extends BukkitRunnable {
             return;
         }
 
+        double radius = this.module.getRadius();
+        this.sessionManager.expireSessions(this.module.getSessionTimeoutSeconds() * 1000L, radius);
+
         List<Player> onlinePlayers = List.copyOf(this.plugin.getServer().getOnlinePlayers());
         List<Player> eligiblePlayers = new ArrayList<>();
         for (Player candidate : onlinePlayers) {
@@ -41,12 +42,12 @@ public final class CreeperProximityTask extends BukkitRunnable {
         }
 
         for (Player player : eligiblePlayers) {
-            Optional<Creeper> nearestCreeper = player.getNearbyEntities(RADIUS, RADIUS, RADIUS).stream()
+            Optional<Creeper> nearestCreeper = player.getNearbyEntities(radius, radius, radius).stream()
                     .filter(Creeper.class::isInstance)
                     .map(Creeper.class::cast)
                     .filter(Creeper::isValid)
                     .filter(creeper -> this.sessionManager.canAsk(player, creeper))
-                    .filter(creeper -> this.isClosestEligiblePlayer(player, creeper, eligiblePlayers))
+                    .filter(creeper -> this.isClosestEligiblePlayer(player, creeper, eligiblePlayers, radius))
                     .min(Comparator.comparingDouble(creeper ->
                             creeper.getLocation().distanceSquared(player.getLocation())));
 
@@ -61,10 +62,11 @@ public final class CreeperProximityTask extends BukkitRunnable {
         return player.isOnline() && (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE);
     }
 
-    private boolean isClosestEligiblePlayer(Player player, Creeper creeper, List<Player> eligiblePlayers) {
+    private boolean isClosestEligiblePlayer(Player player, Creeper creeper, List<Player> eligiblePlayers, double radius) {
+        double radiusSquared = radius * radius;
         Optional<Player> closest = eligiblePlayers.stream()
                 .filter(candidate -> candidate.getWorld().equals(creeper.getWorld()))
-                .filter(candidate -> candidate.getLocation().distanceSquared(creeper.getLocation()) <= RADIUS_SQUARED)
+                .filter(candidate -> candidate.getLocation().distanceSquared(creeper.getLocation()) <= radiusSquared)
                 .filter(candidate -> this.sessionManager.canAsk(candidate, creeper))
                 .min(Comparator.comparingDouble(candidate ->
                         candidate.getLocation().distanceSquared(creeper.getLocation())));

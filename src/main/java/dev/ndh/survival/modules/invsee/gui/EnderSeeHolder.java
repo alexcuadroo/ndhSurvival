@@ -31,6 +31,7 @@ public class EnderSeeHolder implements InventoryHolder {
     private PlayerInventoryData backingData;
     private boolean online;
     private boolean updating = false;
+    private boolean modificationPending = false;
 
     public EnderSeeHolder(UUID targetUuid, String targetName, PlayerInventoryData initialData, boolean online) {
         this.targetUuid = targetUuid;
@@ -78,6 +79,25 @@ public class EnderSeeHolder implements InventoryHolder {
 
     public boolean isUpdating() {
         return updating;
+    }
+
+    /**
+     * Indica si hay una edición pendiente de aplicarse en el siguiente tick.
+     *
+     * @return {@code true} si hay una edición pendiente
+     */
+    public boolean isModificationPending() {
+        return modificationPending;
+    }
+
+    /** Marca que el jugador ha modificado el GUI. */
+    public void markModificationPending() {
+        this.modificationPending = true;
+    }
+
+    /** Limpia el estado de edición pendiente. */
+    public void clearModificationPending() {
+        this.modificationPending = false;
     }
 
     public static boolean isBottomBarSlot(int rawSlot) {

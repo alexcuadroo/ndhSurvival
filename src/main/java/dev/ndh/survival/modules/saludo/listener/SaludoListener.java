@@ -21,20 +21,41 @@ public final class SaludoListener implements Listener {
     private final String subtitleTemplate;
     private final Title.Times times;
     private final @Nullable String chatJoinMessage;
+    private final boolean hideVanillaJoinMessage;
 
     /**
      * Crea la bienvenida con tiempos expresados en ticks.
-     * @param prefixProvider proveedor opcional de prefijos
-     * @param titleTemplate título en MiniMessage
-     * @param subtitleTemplate subtítulo en MiniMessage
-     * @param fadeInTicks duración de entrada
-     * @param stayTicks duración visible
-     * @param fadeOutTicks duración de salida
-     * @param chatJoinMessage mensaje de entrada, vacío para ocultarlo
+     *
+     * @param prefixProvider        proveedor opcional de prefijos
+     * @param titleTemplate         título en MiniMessage
+     * @param subtitleTemplate      subtítulo en MiniMessage
+     * @param fadeInTicks           duración de entrada
+     * @param stayTicks             duración visible
+     * @param fadeOutTicks          duración de salida
+     * @param chatJoinMessage       mensaje de entrada, vacío para no reemplazarlo
      */
     public SaludoListener(@Nullable PrefixProvider prefixProvider,
                           String titleTemplate, String subtitleTemplate, int fadeInTicks, int stayTicks, int fadeOutTicks,
                           @Nullable String chatJoinMessage) {
+        this(prefixProvider, titleTemplate, subtitleTemplate, fadeInTicks, stayTicks, fadeOutTicks,
+                chatJoinMessage, false);
+    }
+
+    /**
+     * Crea la bienvenida con tiempos expresados en ticks.
+     *
+     * @param prefixProvider          proveedor opcional de prefijos
+     * @param titleTemplate           título en MiniMessage
+     * @param subtitleTemplate        subtítulo en MiniMessage
+     * @param fadeInTicks             duración de entrada
+     * @param stayTicks               duración visible
+     * @param fadeOutTicks            duración de salida
+     * @param chatJoinMessage         mensaje de entrada, vacío para no reemplazarlo
+     * @param hideVanillaJoinMessage  oculta el mensaje de entrada de Minecraft
+     */
+    public SaludoListener(@Nullable PrefixProvider prefixProvider,
+                          String titleTemplate, String subtitleTemplate, int fadeInTicks, int stayTicks, int fadeOutTicks,
+                          @Nullable String chatJoinMessage, boolean hideVanillaJoinMessage) {
         this.prefixProvider = prefixProvider;
         this.titleTemplate = titleTemplate;
         this.subtitleTemplate = subtitleTemplate;
@@ -43,12 +64,16 @@ public final class SaludoListener implements Listener {
                 Duration.ofMillis(stayTicks * 50L),
                 Duration.ofMillis(fadeOutTicks * 50L));
         this.chatJoinMessage = chatJoinMessage;
+        this.hideVanillaJoinMessage = hideVanillaJoinMessage;
     }
 
     /** @param event entrada del jugador */
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        event.joinMessage(null);
+        boolean customChatMessage = chatJoinMessage != null && !chatJoinMessage.isBlank();
+        if (hideVanillaJoinMessage || customChatMessage) {
+            event.joinMessage(null);
+        }
 
         Player player = event.getPlayer();
         String playerName = player.getName();
@@ -62,7 +87,7 @@ public final class SaludoListener implements Listener {
             player.showTitle(Title.title(title, subtitle, times));
         }
 
-        if (chatJoinMessage != null && !chatJoinMessage.isBlank()) {
+        if (customChatMessage) {
             event.joinMessage(MINI_MESSAGE.deserialize(chatJoinMessage,
                     Placeholder.unparsed("player", playerName),
                     Placeholder.component("prefix", MINI_MESSAGE.deserialize(prefix))));

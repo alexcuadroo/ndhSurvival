@@ -151,6 +151,7 @@ public final class RtpModule implements SurvivalModule {
         }
 
         UUID uuid = player.getUniqueId();
+        pruneExpiredCooldowns();
 
         if (!forceByAdmin && !isEnabled()) {
             sendFormatted(player, config.getMsgDisabled());
@@ -369,6 +370,27 @@ public final class RtpModule implements SurvivalModule {
         if (session != null) {
             session.cancelTask();
         }
+        pruneExpiredCooldowns();
+    }
+
+    /**
+     * Elimina cooldowns caducados para que el mapa no crezca con jugadores que
+     * no vuelven a usar RTP. No se borra el cooldown al desconectar: hacerlo
+     * permitiría saltárselo reconectando.
+     */
+    private void pruneExpiredCooldowns() {
+        RtpConfig config = this.config;
+        if (config == null) {
+            cooldowns.clear();
+            return;
+        }
+        long cooldownMillis = config.getCooldownSeconds() * 1000L;
+        if (cooldownMillis <= 0) {
+            cooldowns.clear();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        cooldowns.entrySet().removeIf(entry -> now - entry.getValue() >= cooldownMillis);
     }
 
     private void sendFormatted(CommandSender receiver, String rawTemplate) {

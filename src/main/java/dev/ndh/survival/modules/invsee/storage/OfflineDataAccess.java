@@ -10,14 +10,12 @@ import net.kyori.adventure.nbt.IntBinaryTag;
 import net.kyori.adventure.nbt.ListBinaryTag;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,6 +23,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 
 /**
@@ -34,19 +34,26 @@ import java.util.logging.Level;
  */
 public class OfflineDataAccess {
 
+    /** Una copia diaria adicional del archivo del jugador, además de .dat_old. */
+    private static final long DAILY_BACKUP_MILLIS = 24L * 60L * 60L * 1000L;
+
     private final JavaPlugin plugin;
+    private final Path playerDataDir;
+    private final Map<UUID, ReentrantLock> writeLocks = new ConcurrentHashMap<>();
 
     public OfflineDataAccess(JavaPlugin plugin) {
         this.plugin = plugin;
+        // Se resuelve en el hilo principal al construir el módulo; las lecturas
+        // y escrituras posteriores pueden ocurrir en async.
+        this.playerDataDir = plugin.getServer().getWorlds().getFirst()
+                .getWorldFolder().toPath().resolve("playerdata");
     }
 
     /**
      * Localiza el archivo .dat de datos de un jugador en la carpeta playerdata del mundo principal.
      */
     public Path getPlayerDataFile(UUID uuid) {
-        World mainWorld = Bukkit.getWorlds().getFirst();
-        File playerDataDir = new File(mainWorld.getWorldFolder(), "playerdata");
-        return new File(playerDataDir, uuid.toString() + ".dat").toPath();
+        return playerDataDir.resolve(uuid.toString() + ".dat");
     }
 
     /**
@@ -155,14 +162,23 @@ public class OfflineDataAccess {
     /**
      * Guarda los cambios de inventario, armadura, offhand y/o enderchest de forma atómica en el archivo .dat.
      * Preserva absolutamente todos los demás tags NBT del jugador (posición, recetas, logros, PDC, etc.).
+     * La escritura se serializa por jugador y se rechaza si el jugador está conectado.
      */
-    public synchronized boolean saveOfflineData(PlayerInventoryData data, boolean saveInventoryAndEquipment, boolean saveEnderChest) {
-        Path file = getPlayerDataFile(data.getPlayerUuid());
-        if (!Files.exists(file)) {
-            return false;
-        }
-
+    public boolean saveOfflineData(PlayerInventoryData data, boolean saveInventoryAndEquipment, boolean saveEnderChest) {
+        UUID uuid = data.getPlayerUuid();
+        ReentrantLock lock = writeLocks.computeIfAbsent(uuid, ignored -> new ReentrantLock());
+        lock.lock();
         try {
+            Path file = getPlayerDataFile(uuid);
+            if (!Files.exists(file)) {
+                return false;
+            }
+            if (Bukkit.getPlayer(uuid) != null) {
+                plugin.getLogger().warning("Se canceló el guardado offline de " + data.getPlayerName()
+                        + " porque el jugador se ha conectado; se usarán sus datos online.");
+                return false;
+            }
+
             // Re-leemos el archivo actual en disco para preservar todos los demás atributos del jugador
             CompoundBinaryTag root = BinaryTagIO.unlimitedReader().read(file, BinaryTagIO.Compression.GZIP);
             CompoundBinaryTag.Builder rootBuilder = CompoundBinaryTag.builder().put(root);
@@ -222,26 +238,49 @@ public class OfflineDataAccess {
 
             CompoundBinaryTag updatedRoot = rootBuilder.build();
 
-            Path tempFile = file.resolveSibling(data.getPlayerUuid() + ".dat_tmp");
-            Path oldFile = file.resolveSibling(data.getPlayerUuid() + ".dat_old");
-
-            BinaryTagIO.writer().write(updatedRoot, tempFile, BinaryTagIO.Compression.GZIP);
-
+            Path tempFile = file.resolveSibling(uuid + ".dat.tmp");
+            Path oldFile = file.resolveSibling(uuid + ".dat_old");
             try {
-                Files.copy(file, oldFile, StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException ignored) {
-            }
+                maybeCreateDailyBackup(file, uuid);
 
-            try {
-                Files.move(tempFile, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException atomicEx) {
-                Files.move(tempFile, file, StandardCopyOption.REPLACE_EXISTING);
-            }
+                BinaryTagIO.writer().write(updatedRoot, tempFile, BinaryTagIO.Compression.GZIP);
 
-            return true;
+                try {
+                    Files.copy(file, oldFile, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException ignored) {
+                }
+
+                try {
+                    Files.move(tempFile, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (IOException atomicEx) {
+                    Files.move(tempFile, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+                return true;
+            } finally {
+                Files.deleteIfExists(tempFile);
+            }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "Error al guardar los datos offline de " + data.getPlayerName() + " (" + data.getPlayerUuid() + ")", e);
+            plugin.getLogger().log(Level.SEVERE, "Error al guardar los datos offline de " + data.getPlayerName() + " (" + uuid + ")", e);
             return false;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Crea una copia de seguridad diaria en {@code <uuid>.dat.bak}. La copia
+     * inmediata anterior sigue disponible en {@code .dat_old}.
+     */
+    private void maybeCreateDailyBackup(Path file, UUID uuid) {
+        Path backupFile = file.resolveSibling(uuid + ".dat.bak");
+        try {
+            if (Files.exists(backupFile)
+                    && System.currentTimeMillis() - Files.getLastModifiedTime(backupFile).toMillis() < DAILY_BACKUP_MILLIS) {
+                return;
+            }
+            Files.copy(file, backupFile, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException exception) {
+            plugin.getLogger().warning("No se pudo crear la copia diaria de " + uuid + ": " + exception.getMessage());
         }
     }
 

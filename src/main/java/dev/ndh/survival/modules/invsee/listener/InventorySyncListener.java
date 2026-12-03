@@ -100,7 +100,7 @@ public class InventorySyncListener implements Listener {
             ItemStack cursor = event.getCursor();
             if (cursor != null && !cursor.getType().isAir()) {
                 for (int i = 0; i < InvSeeHolder.GUI_SIZE; i++) {
-                    if (InvSeeHolder.isDecorativeOrActionSlot(i) || i == InvSeeHolder.SLOT_MAINHAND_MIRROR) {
+                    if (InvSeeHolder.isDecorativeOrActionSlot(i)) {
                         ItemStack slotItem = holder.getInventory().getItem(i);
                         if (slotItem != null && slotItem.isSimilar(cursor)) {
                             event.setCancelled(true);
@@ -111,10 +111,9 @@ public class InventorySyncListener implements Listener {
             }
         }
 
-        boolean editedMainhandMirror = (rawSlot == InvSeeHolder.SLOT_MAINHAND_MIRROR);
-
+        holder.markModificationPending();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            sessionManager.handleInvSeeGuiModification(holder, editedMainhandMirror);
+            sessionManager.handleInvSeeGuiModification(holder);
         });
     }
 
@@ -173,6 +172,7 @@ public class InventorySyncListener implements Listener {
             }
         }
 
+        holder.markModificationPending();
         Bukkit.getScheduler().runTask(plugin, () -> {
             sessionManager.handleEnderSeeGuiModification(holder);
         });
@@ -190,16 +190,12 @@ public class InventorySyncListener implements Listener {
         if (topHolder instanceof InvSeeHolder invHolder) {
             boolean affectsTop = false;
             boolean affectsDecorative = false;
-            boolean affectsMainhandMirror = false;
 
             for (int rawSlot : event.getRawSlots()) {
                 if (rawSlot >= 0 && rawSlot < InvSeeHolder.GUI_SIZE) {
                     affectsTop = true;
                     if (InvSeeHolder.isDecorativeOrActionSlot(rawSlot)) {
                         affectsDecorative = true;
-                    }
-                    if (rawSlot == InvSeeHolder.SLOT_MAINHAND_MIRROR) {
-                        affectsMainhandMirror = true;
                     }
                 }
             }
@@ -215,9 +211,9 @@ public class InventorySyncListener implements Listener {
             }
 
             if (affectsTop) {
-                boolean preferMirror = affectsMainhandMirror;
+                invHolder.markModificationPending();
                 Bukkit.getScheduler().runTask(plugin, () -> {
-                    sessionManager.handleInvSeeGuiModification(invHolder, preferMirror);
+                    sessionManager.handleInvSeeGuiModification(invHolder);
                 });
             }
             return;
@@ -247,6 +243,7 @@ public class InventorySyncListener implements Listener {
             }
 
             if (affectsTop) {
+                enderHolder.markModificationPending();
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     sessionManager.handleEnderSeeGuiModification(enderHolder);
                 });

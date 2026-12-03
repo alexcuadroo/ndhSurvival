@@ -79,9 +79,7 @@ public final class ModuleManager {
         SurvivalModule module = getModule(id).orElseThrow(() -> new IllegalArgumentException("Módulo desconocido: " + id));
         String path = module.getId() + ".enabled";
         Object previous = plugin.getConfig().get(path);
-        Object previousTelegram = plugin.getConfig().get("jointg.telegram-enabled");
         plugin.getConfig().set(path, enabled);
-        if (module.getId().equals("jointg")) plugin.getConfig().set("jointg.telegram-enabled", enabled);
         try {
             module.onReload();
             if (module.isEnabled() != enabled) {
@@ -89,7 +87,6 @@ public final class ModuleManager {
             }
         } catch (RuntimeException exception) {
             plugin.getConfig().set(path, previous);
-            if (module.getId().equals("jointg")) plugin.getConfig().set("jointg.telegram-enabled", previousTelegram);
             try {
                 module.onReload();
             } catch (RuntimeException rollback) {

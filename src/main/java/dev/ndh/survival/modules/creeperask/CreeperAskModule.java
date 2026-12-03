@@ -19,6 +19,10 @@ public final class CreeperAskModule implements SurvivalModule {
     private @Nullable SessionManager sessionManager;
     private @Nullable BukkitTask proximityTask;
     private boolean globallyEnabled = true;
+    private double radius = 5.0;
+    private int sessionTimeoutSeconds = 20;
+    private boolean broadcastOnDeny = true;
+    private String denyMessage = "<red><player></red> <gray>es un cagón, no se animó a ser <yellow>explotado</yellow></gray>";
 
     public CreeperAskModule(NdhSurvivalPlugin plugin) {
         this.plugin = plugin;
@@ -41,16 +45,24 @@ public final class CreeperAskModule implements SurvivalModule {
 
     @Override
     public void onEnable() {
-        this.globallyEnabled = plugin.getConfig().getBoolean("creeperask.enabled", true);
+        loadSettings();
         SessionManager sessionManager = new SessionManager(plugin);
         this.sessionManager = sessionManager;
 
-        plugin.getServer().getPluginManager().registerEvents(new CreeperSessionListener(plugin, sessionManager), plugin);
+        plugin.getServer().getPluginManager().registerEvents(new CreeperSessionListener(plugin, sessionManager, this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new CreeperExplosionListener(sessionManager), plugin);
 
         this.proximityTask = new CreeperProximityTask(plugin, this, sessionManager).runTaskTimer(plugin, 10L, 10L);
 
         plugin.getCommandRouter().registerSubCommand(new CreeperSubCommand(this));
+    }
+
+    private void loadSettings() {
+        this.globallyEnabled = plugin.getConfig().getBoolean("creeperask.enabled", true);
+        this.radius = Math.max(1.0, plugin.getConfig().getDouble("creeperask.radius", 5.0));
+        this.sessionTimeoutSeconds = Math.max(0, plugin.getConfig().getInt("creeperask.session-timeout-seconds", 20));
+        this.broadcastOnDeny = plugin.getConfig().getBoolean("creeperask.broadcast-on-deny", true);
+        this.denyMessage = plugin.getConfig().getString("creeperask.deny-message", denyMessage);
     }
 
     @Override
@@ -68,13 +80,34 @@ public final class CreeperAskModule implements SurvivalModule {
 
     @Override
     public void onReload() {
-        boolean configured = plugin.getConfig().getBoolean("creeperask.enabled", true);
-        setGloballyEnabled(configured);
+        loadSettings();
+        if (!globallyEnabled) {
+            SessionManager sessionManager = this.sessionManager;
+            if (sessionManager != null) {
+                sessionManager.releaseAll();
+            }
+        }
     }
 
     @Override
     public boolean isEnabled() {
         return globallyEnabled;
+    }
+
+    public double getRadius() {
+        return radius;
+    }
+
+    public int getSessionTimeoutSeconds() {
+        return sessionTimeoutSeconds;
+    }
+
+    public boolean isBroadcastOnDeny() {
+        return broadcastOnDeny;
+    }
+
+    public String getDenyMessage() {
+        return denyMessage;
     }
 
     public void setGloballyEnabled(boolean globallyEnabled) {

@@ -21,18 +21,23 @@ graph TD
     MM --> M4["BarrenderoModule"]
     MM --> M5["ShareStatsModule"]
     MM --> M6["RtpModule"]
+    MM --> M7["ProgresionModule"]
+    MM --> M8["SaludoModule"]
     MM --> MX["Futuro Módulo..."]
 
     CR --> C1["AyudaSubCommand ('ayuda')"]
     CR --> C2["EstadoSubCommand ('estado')"]
     CR --> C3["RecargarSubCommand ('recargar')"]
-    CR --> C4["CreeperSubCommand ('creeper')"]
-    CR --> C5["BarrenderoSubCommand ('barrendero')"]
-    CR --> C6["InventarioSubCommand ('inventario')"]
-    CR --> C7["EnderChestSubCommand ('enderchest')"]
-    CR --> C8["TelegramSubCommand ('telegram')"]
-    CR --> C9["ShareStatsSubCommand ('estadisticas')"]
-    CR --> C10["RtpAdminSubCommand ('rtp')"]
+    CR --> C4["ModulosSubCommand ('modulos')"]
+    CR --> C5["CreeperSubCommand ('creeper')"]
+    CR --> C6["BarrenderoSubCommand ('barrendero')"]
+    CR --> C7["InventarioSubCommand ('inventario')"]
+    CR --> C8["EnderChestSubCommand ('enderchest')"]
+    CR --> C9["TelegramSubCommand ('telegram')"]
+    CR --> C10["ShareStatsSubCommand ('estadisticas')"]
+    CR --> C11["RtpAdminSubCommand ('rtp')"]
+    CR --> C12["ProgresionSubCommand ('progresion')"]
+    CR --> C13["SaludoSubCommand ('saludo')"]
 ```
 
 ---
@@ -77,8 +82,10 @@ dev.ndh.survival/
     ├── barrendero/                      # Módulo de limpieza de items del suelo
     ├── creeperask/                      # Módulo de confirmación previa a explosión de creepers
     ├── invsee/                          # Inspección de inventarios y enderchest
-    ├── jointg/                          # Notificaciones de Telegram y bienvenida
+    ├── jointg/                          # Notificaciones de Telegram
+    ├── progresion/                      # Dificultad progresiva por temporada
     ├── rtp/                             # Teletransporte aleatorio seguro
+    ├── saludo/                          # Títulos y mensajes de bienvenida
     ├── sharestats/                      # Sincronización global de salud/hambre/efectos
     └── <nuevo_modulo>/                  # Nuevas funciones
 ```
@@ -267,9 +274,11 @@ Edita `dev/ndh/survival/NdhSurvivalPlugin.java` y añade tu módulo en el métod
 
 ```java
     private void registerModules() {
+        moduleManager.registerModule(new ProgresionModule(this));
         moduleManager.registerModule(new CreeperAskModule(this));
         moduleManager.registerModule(new InvSeeModule(this));
         moduleManager.registerModule(new JoinTgModule(this));
+        moduleManager.registerModule(new SaludoModule(this));
         moduleManager.registerModule(new BarrenderoModule(this));
         moduleManager.registerModule(new ShareStatsModule(this));
         moduleManager.registerModule(new RtpModule(this));
@@ -294,7 +303,7 @@ mvn test
 mvn clean package
 ```
 
-El artefacto generado se ubicará en `target/ndhSurvival-1.0.0.jar`.
+El artefacto generado se ubicará en `target/ndhSurvival-1.1.0.jar`.
 
 ---
 

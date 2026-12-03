@@ -1,8 +1,11 @@
 package dev.ndh.survival.modules.barrendero;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Item;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -81,6 +84,9 @@ public class CleanupManager {
             if (!config.isWorldAllowed(world.getName()))
                 continue;
             for (Item item : world.getEntitiesByClass(Item.class)) {
+                if (isProtected(item)) {
+                    continue;
+                }
                 int ticksLived = item.getTicksLived();
                 if (forceAllAges || ticksLived >= config.getAgeSeconds() * 20L) {
                     item.remove();
@@ -102,5 +108,30 @@ public class CleanupManager {
 
     public boolean isRunning() {
         return task != null;
+    }
+
+    /**
+     * Decide si un ítem debe sobrevivir a la limpieza. Protege ítems
+     * renombrados, con lore, con datos persistentes o de materiales marcados
+     * como especiales (por ejemplo, ítems de misión o de eventos).
+     */
+    private boolean isProtected(Item item) {
+        ItemStack stack = item.getItemStack();
+        Material type = stack.getType();
+        if (config.getProtectedMaterials().contains(type)) {
+            return true;
+        }
+
+        ItemMeta meta = stack.getItemMeta();
+        if (meta == null) {
+            return false;
+        }
+        if (config.isProtectNamedItems() && meta.hasDisplayName()) {
+            return true;
+        }
+        if (config.isProtectItemsWithLore() && meta.hasLore()) {
+            return true;
+        }
+        return config.isProtectItemsWithPdc() && !meta.getPersistentDataContainer().getKeys().isEmpty();
     }
 }

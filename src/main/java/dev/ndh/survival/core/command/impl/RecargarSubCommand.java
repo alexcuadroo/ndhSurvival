@@ -3,6 +3,8 @@ package dev.ndh.survival.core.command.impl;
 import dev.ndh.survival.NdhSurvivalPlugin;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.core.module.SurvivalModule;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.command.CommandSender;
 import org.jspecify.annotations.Nullable;
@@ -11,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.logging.Level;
 
 /**
  * Subcomando para recargar la configuración global o la de un módulo específico.
@@ -52,22 +55,34 @@ public final class RecargarSubCommand implements NdhSubCommand {
     @Override
     public void execute(CommandSender sender, String label, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("todos") || args[0].equalsIgnoreCase("all")) {
-            plugin.getModuleManager().reloadAll();
-            sender.sendMessage(MINI.deserialize("<green>[ndhSurvival] Configuración y todos los módulos fueron recargados correctamente.</green>"));
+            try {
+                plugin.getModuleManager().reloadAll();
+                sender.sendMessage(MINI.deserialize("<green>[ndhSurvival] Configuración y todos los módulos fueron recargados correctamente.</green>"));
+            } catch (RuntimeException exception) {
+                plugin.getLogger().log(Level.SEVERE, "No se pudo recargar la configuración global", exception);
+                sender.sendMessage(Component.text("[ndhSurvival] No se pudo recargar: " + exception.getMessage(),
+                        NamedTextColor.RED));
+            }
             return;
         }
 
         String targetModule = args[0].toLowerCase(Locale.ROOT);
         Optional<SurvivalModule> moduleOpt = plugin.getModuleManager().getModule(targetModule);
         if (moduleOpt.isEmpty()) {
-            sender.sendMessage(MINI.deserialize("<red>No existe ningún módulo llamado '<yellow>" + args[0] + "</yellow>'.</red>"));
+            sender.sendMessage(Component.text("No existe ningún módulo llamado '" + args[0] + "'.", NamedTextColor.RED));
             return;
         }
 
-        plugin.reloadConfig();
         SurvivalModule module = moduleOpt.get();
-        module.onReload();
-        sender.sendMessage(MINI.deserialize("<green>[ndhSurvival] Módulo <yellow>" + module.getDisplayName() + "</yellow> recargado correctamente.</green>"));
+        try {
+            plugin.reloadConfig();
+            module.onReload();
+            sender.sendMessage(MINI.deserialize("<green>[ndhSurvival] Módulo <yellow>" + module.getDisplayName() + "</yellow> recargado correctamente.</green>"));
+        } catch (RuntimeException exception) {
+            plugin.getLogger().log(Level.SEVERE, "No se pudo recargar el módulo " + module.getId(), exception);
+            sender.sendMessage(Component.text("[ndhSurvival] No se pudo recargar " + module.getId() + ": "
+                    + exception.getMessage(), NamedTextColor.RED));
+        }
     }
 
     @Override

@@ -46,6 +46,30 @@ class SaludoSeparationTest {
     }
 
     @Test
+    void blankChatMessageKeepsVanillaJoinMessage() {
+        Player player = mock(Player.class);
+        when(player.getName()).thenReturn("Alex");
+        Component original = Component.text("Alex se unió al juego");
+        PlayerJoinEvent event = new PlayerJoinEvent(player, original);
+
+        new SaludoListener(null, "", "", 0, 20, 0, "").onPlayerJoin(event);
+
+        assertSame(original, event.joinMessage());
+        verify(player, never()).showTitle(any(net.kyori.adventure.title.Title.class));
+    }
+
+    @Test
+    void hideVanillaJoinMessageOnlyWhenConfigured() {
+        Player player = mock(Player.class);
+        when(player.getName()).thenReturn("Alex");
+        PlayerJoinEvent event = new PlayerJoinEvent(player, Component.text("vanilla"));
+
+        new SaludoListener(null, "", "", 0, 20, 0, "", true).onPlayerJoin(event);
+
+        assertNull(event.joinMessage());
+    }
+
+    @Test
     void migratesLegacyWelcomeEvenWithNewDefaults() {
         NdhSurvivalPlugin plugin = mock(NdhSurvivalPlugin.class);
         YamlConfiguration config = new YamlConfiguration();

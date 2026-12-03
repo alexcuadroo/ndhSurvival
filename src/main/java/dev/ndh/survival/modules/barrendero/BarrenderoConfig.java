@@ -1,9 +1,13 @@
 package dev.ndh.survival.modules.barrendero;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jspecify.annotations.Nullable;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 public class BarrenderoConfig {
     private final boolean enabled;
@@ -17,6 +21,11 @@ public class BarrenderoConfig {
     private final String prefix;
     private final String cleanupMessage;
     private final String warningMessage;
+
+    private final boolean protectNamedItems;
+    private final boolean protectItemsWithLore;
+    private final boolean protectItemsWithPdc;
+    private final Set<Material> protectedMaterials;
 
     public BarrenderoConfig(@Nullable ConfigurationSection cfg) {
         this.enabled = cfg == null || cfg.getBoolean("enabled", true);
@@ -34,6 +43,24 @@ public class BarrenderoConfig {
         this.warningMessage = cfg != null ? cfg.getString("messages.warning-message",
                 "<gold>{prefix} <yellow>En <red>{seconds} <yellow>segundos se realizará una limpieza del suelo.")
                 : "<gold>{prefix} <yellow>En <red>{seconds} <yellow>segundos se realizará una limpieza del suelo.";
+
+        this.protectNamedItems = cfg == null || cfg.getBoolean("protect-named-items", true);
+        this.protectItemsWithLore = cfg == null || cfg.getBoolean("protect-items-with-lore", true);
+        this.protectItemsWithPdc = cfg == null || cfg.getBoolean("protect-items-with-pdc", true);
+
+        Set<Material> materials = EnumSet.noneOf(Material.class);
+        if (cfg != null) {
+            for (String materialName : cfg.getStringList("protected-materials")) {
+                if (materialName == null || materialName.isBlank()) {
+                    continue;
+                }
+                Material material = Material.matchMaterial(materialName.trim().toUpperCase(Locale.ROOT));
+                if (material != null) {
+                    materials.add(material);
+                }
+            }
+        }
+        this.protectedMaterials = materials;
     }
 
     public boolean isEnabled() {
@@ -74,5 +101,21 @@ public class BarrenderoConfig {
 
     public String getWarningMessage() {
         return warningMessage;
+    }
+
+    public boolean isProtectNamedItems() {
+        return protectNamedItems;
+    }
+
+    public boolean isProtectItemsWithLore() {
+        return protectItemsWithLore;
+    }
+
+    public boolean isProtectItemsWithPdc() {
+        return protectItemsWithPdc;
+    }
+
+    public Set<Material> getProtectedMaterials() {
+        return protectedMaterials;
     }
 }

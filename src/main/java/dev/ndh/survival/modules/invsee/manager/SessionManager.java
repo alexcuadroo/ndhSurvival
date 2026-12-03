@@ -207,43 +207,57 @@ public class SessionManager {
         }
     }
 
-    public void handleInvSeeGuiModification(InvSeeHolder holder, boolean preferMainhandMirror) {
-        if (holder.isUpdating()) return;
+    public void handleInvSeeGuiModification(InvSeeHolder holder) {
+        if (holder.isUpdating()) {
+            holder.clearModificationPending();
+            return;
+        }
 
-        holder.readGuiIntoBackingData(preferMainhandMirror);
+        try {
+            holder.readGuiIntoBackingData();
 
-        Player onlineTarget = Bukkit.getPlayer(holder.getTargetUuid());
-        if (onlineTarget != null && onlineTarget.isOnline()) {
-            holder.setOnline(true);
-            holder.pushToOnlinePlayer(onlineTarget);
-            onlineTarget.updateInventory();
-        } else {
-            holder.setOnline(false);
-            PlayerInventoryData data = holder.getBackingData();
-            pendingOfflineEdits.put(holder.getTargetUuid(), data);
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                offlineDataAccess.saveOfflineData(data, true, false);
-            });
+            Player onlineTarget = Bukkit.getPlayer(holder.getTargetUuid());
+            if (onlineTarget != null && onlineTarget.isOnline()) {
+                holder.setOnline(true);
+                holder.pushToOnlinePlayer(onlineTarget);
+                onlineTarget.updateInventory();
+            } else {
+                holder.setOnline(false);
+                PlayerInventoryData data = holder.getBackingData();
+                pendingOfflineEdits.put(holder.getTargetUuid(), data);
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                    offlineDataAccess.saveOfflineData(data, true, false);
+                });
+            }
+        } finally {
+            holder.clearModificationPending();
         }
     }
 
     public void handleEnderSeeGuiModification(EnderSeeHolder holder) {
-        if (holder.isUpdating()) return;
+        if (holder.isUpdating()) {
+            holder.clearModificationPending();
+            return;
+        }
 
-        holder.readGuiIntoBackingData();
+        try {
+            holder.readGuiIntoBackingData();
 
-        Player onlineTarget = Bukkit.getPlayer(holder.getTargetUuid());
-        if (onlineTarget != null && onlineTarget.isOnline()) {
-            holder.setOnline(true);
-            holder.pushToOnlinePlayer(onlineTarget);
-            onlineTarget.updateInventory();
-        } else {
-            holder.setOnline(false);
-            PlayerInventoryData data = holder.getBackingData();
-            pendingOfflineEdits.put(holder.getTargetUuid(), data);
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                offlineDataAccess.saveOfflineData(data, false, true);
-            });
+            Player onlineTarget = Bukkit.getPlayer(holder.getTargetUuid());
+            if (onlineTarget != null && onlineTarget.isOnline()) {
+                holder.setOnline(true);
+                holder.pushToOnlinePlayer(onlineTarget);
+                onlineTarget.updateInventory();
+            } else {
+                holder.setOnline(false);
+                PlayerInventoryData data = holder.getBackingData();
+                pendingOfflineEdits.put(holder.getTargetUuid(), data);
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                    offlineDataAccess.saveOfflineData(data, false, true);
+                });
+            }
+        } finally {
+            holder.clearModificationPending();
         }
     }
 
@@ -272,7 +286,7 @@ public class SessionManager {
 
         if (invHolder != null) {
             invHolder.setOnline(true);
-            invHolder.readGuiIntoBackingData(false);
+            invHolder.readGuiIntoBackingData();
             invHolder.pushToOnlinePlayer(joiningPlayer);
             invHolder.pullFromOnlinePlayer(joiningPlayer);
             invHolder.refreshGuiFromBackingData();
@@ -362,13 +376,15 @@ public class SessionManager {
     public void flushAllOnShutdown() {
         returnToInvSeeOnEnderClose.clear();
         for (InvSeeHolder holder : activeInvSessions.values()) {
+            holder.clearModificationPending();
             if (!holder.isOnline()) {
-                holder.readGuiIntoBackingData(false);
+                holder.readGuiIntoBackingData();
                 offlineDataAccess.saveOfflineData(holder.getBackingData(), true, false);
             }
             new java.util.ArrayList<>(holder.getInventory().getViewers()).forEach(human -> human.closeInventory());
         }
         for (EnderSeeHolder holder : activeEnderSessions.values()) {
+            holder.clearModificationPending();
             if (!holder.isOnline()) {
                 holder.readGuiIntoBackingData();
                 offlineDataAccess.saveOfflineData(holder.getBackingData(), false, true);

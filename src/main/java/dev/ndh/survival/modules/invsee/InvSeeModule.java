@@ -83,7 +83,7 @@ public final class InvSeeModule implements SurvivalModule {
 
         this.syncTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (InvSeeHolder holder : sessionManager.getActiveInvSessions().values()) {
-                if (holder.isOnline() && !holder.isUpdating()) {
+                if (holder.isOnline() && !holder.isUpdating() && !holder.isModificationPending()) {
                     Player target = Bukkit.getPlayer(holder.getTargetUuid());
                     if (target != null && target.isOnline()) {
                         holder.pullFromOnlinePlayer(target);
@@ -92,7 +92,7 @@ public final class InvSeeModule implements SurvivalModule {
                 }
             }
             for (EnderSeeHolder holder : sessionManager.getActiveEnderSessions().values()) {
-                if (holder.isOnline() && !holder.isUpdating()) {
+                if (holder.isOnline() && !holder.isUpdating() && !holder.isModificationPending()) {
                     Player target = Bukkit.getPlayer(holder.getTargetUuid());
                     if (target != null && target.isOnline()) {
                         holder.pullFromOnlinePlayer(target);
@@ -158,7 +158,7 @@ public final class InvSeeModule implements SurvivalModule {
         String targetArg = args[0];
         boolean openEnder = args.length >= 2 && (args[1].equalsIgnoreCase("ender") || args[1].equalsIgnoreCase("ec"));
 
-        resolveOfflinePlayer(viewer, targetArg, target -> {
+        resolveOfflinePlayer(targetArg, target -> {
             if (this.sessionManager != sessionManager) return;
             if (target == null) {
                 viewer.sendMessage(Component.text("No se encontró al jugador '" + targetArg + "'.", NamedTextColor.RED));
@@ -209,7 +209,7 @@ public final class InvSeeModule implements SurvivalModule {
         }
 
         String targetArg = args[0];
-        resolveOfflinePlayer(viewer, targetArg, target -> {
+        resolveOfflinePlayer(targetArg, target -> {
             if (this.sessionManager != sessionManager) return;
             if (target == null) {
                 viewer.sendMessage(Component.text("No se encontró al jugador '" + targetArg + "'.", NamedTextColor.RED));
@@ -259,7 +259,7 @@ public final class InvSeeModule implements SurvivalModule {
         return List.of();
     }
 
-    public void resolveOfflinePlayer(Player viewer, String input, Consumer<OfflinePlayer> callback) {
+    public void resolveOfflinePlayer(String input, Consumer<@Nullable OfflinePlayer> callback) {
         Player online = Bukkit.getPlayerExact(input);
         if (online != null) {
             callback.accept(online);
@@ -268,8 +268,7 @@ public final class InvSeeModule implements SurvivalModule {
 
         try {
             UUID uuid = UUID.fromString(input);
-            OfflinePlayer byUuid = Bukkit.getOfflinePlayer(uuid);
-            callback.accept(byUuid);
+            callback.accept(Bukkit.getOfflinePlayer(uuid));
             return;
         } catch (IllegalArgumentException ignored) {
         }
@@ -280,20 +279,15 @@ public final class InvSeeModule implements SurvivalModule {
             return;
         }
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            OfflinePlayer found = null;
-            for (OfflinePlayer candidate : Bukkit.getOfflinePlayers()) {
-                if (candidate.getName() != null && candidate.getName().equalsIgnoreCase(input)) {
-                    found = candidate;
-                    break;
-                }
+        // La búsqueda se hace en el hilo principal: Bukkit no garantiza que
+        // getOfflinePlayers() sea seguro desde un hilo asíncrono.
+        for (OfflinePlayer candidate : Bukkit.getOfflinePlayers()) {
+            if (candidate.getName() != null && candidate.getName().equalsIgnoreCase(input)) {
+                callback.accept(candidate);
+                return;
             }
-            OfflinePlayer finalFound = found;
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (viewer.isOnline()) {
-                    callback.accept(finalFound);
-                }
-            });
-        });
+        }
+
+        callback.accept(null);
     }
 }

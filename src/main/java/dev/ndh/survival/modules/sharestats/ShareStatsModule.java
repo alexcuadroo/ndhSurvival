@@ -17,6 +17,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
@@ -103,6 +104,8 @@ public final class ShareStatsModule implements SurvivalModule, Listener {
 
     @Override
     public void onDisable() {
+        enabled = false;
+        HandlerList.unregisterAll(this);
         Object placeholderExpansion = this.placeholderExpansion;
         if (placeholderExpansion != null) {
             try {

@@ -1,8 +1,10 @@
 package dev.ndh.survival.modules.creeperask.session;
 
+import dev.ndh.survival.modules.creeperask.gui.AskInventoryHolder;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -34,13 +36,56 @@ public final class SessionManager {
     }
 
     public void start(Player player, Creeper creeper) {
-        CreeperSession session = new CreeperSession(player.getUniqueId(), creeper.getUniqueId(), creeper.hasAI());
+        CreeperSession session = new CreeperSession(player.getUniqueId(), creeper.getUniqueId(),
+                creeper.hasAI(), System.currentTimeMillis());
         this.sessionsByPlayer.put(player.getUniqueId(), session);
         this.pendingCreepers.add(creeper.getUniqueId());
         creeper.setIgnited(false);
         creeper.setTarget(null);
         creeper.setAI(false);
         creeper.setVelocity(creeper.getVelocity().zero());
+    }
+
+    /**
+     * Libera las sesiones que han caducado, cuyo jugador ya no está cerca o
+     * cuyo creeper ha desaparecido. Restaura la IA del creeper para que no se
+     * quede congelado indefinidamente.
+     *
+     * @param timeoutMillis tiempo máximo de una sesión en milisegundos
+     * @param maxDistance   distancia máxima jugador-creeper; {@code <= 0} la desactiva
+     */
+    public void expireSessions(long timeoutMillis, double maxDistance) {
+        long now = System.currentTimeMillis();
+        double maxDistanceSquared = maxDistance > 0 ? maxDistance * maxDistance : -1;
+
+        Iterator<Map.Entry<UUID, CreeperSession>> iterator = this.sessionsByPlayer.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, CreeperSession> entry = iterator.next();
+            CreeperSession session = entry.getValue();
+            Player player = Bukkit.getPlayer(session.playerId());
+            Entity entity = Bukkit.getEntity(session.creeperId());
+            Creeper creeper = entity instanceof Creeper value && value.isValid() ? value : null;
+
+            boolean expired = timeoutMillis > 0 && now - session.startedAtMillis() >= timeoutMillis;
+            boolean playerGone = player == null || !player.isOnline();
+            boolean creeperGone = creeper == null;
+            boolean tooFar = !playerGone && !creeperGone && maxDistanceSquared >= 0
+                    && (!player.getWorld().equals(creeper.getWorld())
+                    || player.getLocation().distanceSquared(creeper.getLocation()) > maxDistanceSquared);
+
+            if (!expired && !playerGone && !creeperGone && !tooFar) {
+                continue;
+            }
+
+            iterator.remove();
+            this.pendingCreepers.remove(session.creeperId());
+            if (creeper != null) {
+                restoreCreeper(creeper, session);
+            }
+            if (!playerGone && player.getOpenInventory().getTopInventory().getHolder() instanceof AskInventoryHolder) {
+                player.closeInventory();
+            }
+        }
     }
 
     public boolean isPending(Creeper creeper) {

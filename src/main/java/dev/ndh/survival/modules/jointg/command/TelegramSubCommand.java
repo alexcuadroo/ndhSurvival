@@ -72,9 +72,11 @@ public final class TelegramSubCommand implements NdhSubCommand {
             module.getPlugin().getConfig().set("jointg.telegram-enabled", enableTg);
             module.getPlugin().saveConfig();
             module.onReload();
+            TelegramNotifier notifier = module.getNotifier();
+            boolean tgActive = notifier != null && notifier.isEnabled();
             sender.sendMessage(MINI_MESSAGE.deserialize(
                     "<yellow>[Telegram] Notificaciones de Telegram "
-                            + (module.isEnabled() ? "<green>activadas</green>." : "<red>desactivadas</red> (revisa la configuración).")));
+                            + (tgActive ? "<green>activadas</green>." : "<red>desactivadas</red> (revisa la configuración).")));
             return;
         }
 

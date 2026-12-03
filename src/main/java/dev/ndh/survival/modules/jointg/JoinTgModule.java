@@ -17,6 +17,7 @@ public final class JoinTgModule implements SurvivalModule {
     private final NdhSurvivalPlugin plugin;
     private @Nullable TelegramNotifier notifier;
     private @Nullable TelegramListener listenerInstance;
+    private boolean moduleEnabled;
 
     public JoinTgModule(NdhSurvivalPlugin plugin) {
         this.plugin = plugin;
@@ -53,6 +54,7 @@ public final class JoinTgModule implements SurvivalModule {
 
     @Override
     public void onDisable() {
+        moduleEnabled = false;
         if (listenerInstance != null) {
             HandlerList.unregisterAll(listenerInstance);
             listenerInstance = null;
@@ -70,8 +72,7 @@ public final class JoinTgModule implements SurvivalModule {
 
     @Override
     public boolean isEnabled() {
-        TelegramNotifier current = notifier;
-        return current != null && current.isEnabled();
+        return moduleEnabled;
     }
 
     private void reloadModuleConfig(boolean announceStart) {
@@ -89,7 +90,8 @@ public final class JoinTgModule implements SurvivalModule {
             sec = plugin.getConfig().createSection("jointg");
         }
 
-        if (!sec.getBoolean("enabled", false)) {
+        this.moduleEnabled = sec.getBoolean("enabled", false);
+        if (!moduleEnabled) {
             return;
         }
 

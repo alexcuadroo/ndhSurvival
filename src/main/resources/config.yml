@@ -65,6 +65,15 @@ progresion:
 # ----------------------------------------------------------
 creeperask:
   enabled: false
+  # Radio (en bloques) en el que se detecta un creeper cercano.
+  radius: 5.0
+  # Tiempo máximo (en segundos) que el menú puede mantener congelado al creeper.
+  # 0 desactiva el timeout.
+  session-timeout-seconds: 20
+  # Anunciar en el chat cuando un jugador rechaza ser explotado.
+  broadcast-on-deny: true
+  # Mensaje del anuncio. Usa <player> o {player} para el nombre del jugador.
+  deny-message: "<red><player></red> <gray>es un cagón, no se animó a ser <yellow>explotado</yellow></gray>"
 
 # ----------------------------------------------------------
 # 2. Módulo ShareStats
@@ -92,6 +101,12 @@ barrendero:
   radius: 0.0
   # Lista de mundos a procesar. Vacío = todos los mundos
   worlds: []
+  # Protecciones: los ítems que coincidan no se eliminan nunca.
+  protect-named-items: true
+  protect-items-with-lore: true
+  protect-items-with-pdc: true
+  # Materiales que nunca deben limpiarse (por ejemplo, ítems de misión).
+  protected-materials: []
   # Configuración de mensajes en el chat
   messages:
     enabled: true
@@ -106,6 +121,8 @@ barrendero:
 # ----------------------------------------------------------
 jointg:
   enabled: false
+  # Interruptor independiente del envío real a Telegram.
+  # enabled = módulo cargado; telegram-enabled = se envían mensajes.
   # Set false to disable Telegram messages without removing bot-token/chat-id.
   telegram-enabled: false
   bot-token: ""
@@ -121,9 +138,11 @@ jointg:
 # Bienvenida en Minecraft, independiente de Telegram.
 saludo:
   enabled: false
-  # Chat join message (MiniMessage format). Set to empty to disable.
+  # Chat join message (MiniMessage format). Set to empty to keep the vanilla message.
   # Placeholders: <player>, <prefix>
   chat-join-message: ""
+  # Oculta el mensaje de entrada vanilla aunque no haya chat-join-message.
+  hide-vanilla-join-message: false
 
   # Title configuration using MiniMessage format (Supports <player> placeholder)
   join-title: "<gradient:#7f6bdb:#f79459:red>Welcome <player>!</gradient>"
