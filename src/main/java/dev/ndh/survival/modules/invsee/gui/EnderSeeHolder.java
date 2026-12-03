@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.invsee.gui;
 
+import dev.ndh.survival.core.message.MessageService;
 import dev.ndh.survival.modules.invsee.model.PlayerInventoryData;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -14,6 +15,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class EnderSeeHolder implements InventoryHolder {
@@ -27,22 +29,24 @@ public class EnderSeeHolder implements InventoryHolder {
 
     private final UUID targetUuid;
     private final String targetName;
+    private final MessageService messages;
     private final Inventory inventory;
     private PlayerInventoryData backingData;
     private boolean online;
     private boolean updating = false;
     private boolean modificationPending = false;
 
-    public EnderSeeHolder(UUID targetUuid, String targetName, PlayerInventoryData initialData, boolean online) {
+    public EnderSeeHolder(UUID targetUuid, String targetName, PlayerInventoryData initialData, boolean online,
+                          MessageService messages) {
         this.targetUuid = targetUuid;
         this.targetName = targetName;
         this.backingData = initialData;
         this.online = online;
+        this.messages = messages;
 
-        Component title = Component.text("Ender Chest: ", NamedTextColor.DARK_PURPLE)
-                .append(Component.text(targetName, NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD))
-                .append(Component.text(online ? " (Online)" : " (Offline)",
-                        online ? NamedTextColor.GREEN : NamedTextColor.RED));
+        Component title = messages.component(
+                online ? "invsee.ender-gui.title-online" : "invsee.ender-gui.title-offline",
+                Map.of("target", targetName));
 
         this.inventory = Bukkit.createInventory(this, GUI_SIZE, title);
         refreshGuiFromBackingData();
@@ -83,6 +87,7 @@ public class EnderSeeHolder implements InventoryHolder {
 
     /**
      * Indica si hay una edición pendiente de aplicarse en el siguiente tick.
+     * El refresco automático debe respetar este estado para no sobrescribirla.
      *
      * @return {@code true} si hay una edición pendiente
      */
@@ -152,31 +157,30 @@ public class EnderSeeHolder implements InventoryHolder {
             inventory.setItem(i, filler);
         }
 
+        Map<String, String> target = Map.of("target", targetName);
         inventory.setItem(SLOT_BACK_BUTTON, createPane(
                 Material.ARROW,
-                Component.text("⬅ Volver al Inventario Principal", NamedTextColor.YELLOW, TextDecoration.BOLD),
+                messages.component("invsee.ender-gui.back-name", target),
                 List.of(
-                        Component.text("Haz clic (o pulsa ESC) para regresar", NamedTextColor.GRAY),
-                        Component.text("al inventario y equipamiento de " + targetName, NamedTextColor.GOLD)
+                        messages.component("invsee.ender-gui.back-lore-1", target),
+                        messages.component("invsee.ender-gui.back-lore-2", target)
                 )
         ));
 
         Material statusMat = online ? Material.LIME_STAINED_GLASS_PANE : Material.ORANGE_STAINED_GLASS_PANE;
-        Component statusTitle = online
-                ? Component.text("● Jugador ONLINE", NamedTextColor.GREEN, TextDecoration.BOLD)
-                : Component.text("● Jugador OFFLINE", NamedTextColor.GOLD, TextDecoration.BOLD);
+        Component statusTitle = messages.component(
+                online ? "invsee.ender-gui.status-online" : "invsee.ender-gui.status-offline");
         List<Component> statusLore = online
-                ? List.of(
-                Component.text("Ender Chest sincronizado en tiempo real.", NamedTextColor.GRAY))
+                ? List.of(messages.component("invsee.ender-gui.status-online-lore"))
                 : List.of(
-                Component.text("Editando Ender Chest en archivo .dat.", NamedTextColor.GRAY),
-                Component.text("Se guarda automáticamente al editar.", NamedTextColor.YELLOW));
+                messages.component("invsee.ender-gui.status-offline-lore-1"),
+                messages.component("invsee.ender-gui.status-offline-lore-2"));
         inventory.setItem(SLOT_STATUS_INFO, createPane(statusMat, statusTitle, statusLore));
 
         inventory.setItem(SLOT_CLOSE_BUTTON, createPane(
                 Material.BARRIER,
-                Component.text("✖ Cerrar Ventana", NamedTextColor.RED, TextDecoration.BOLD),
-                List.of(Component.text("Haz clic para cerrar directamente.", NamedTextColor.GRAY))
+                messages.component("invsee.ender-gui.close-name"),
+                List.of(messages.component("invsee.ender-gui.close-lore"))
         ));
     }
 

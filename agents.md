@@ -41,6 +41,7 @@ graph TD
     CR --> C13["SaludoSubCommand ('saludo')"]
     CR --> C14["TpaSubCommand ('tpa')"]
     CR --> C15["TpaQuiSubCommand ('tpaqui')"]
+    CR --> C16["AuditoriaSubCommand ('auditoria')"]
 ```
 
 ---
@@ -62,9 +63,14 @@ Al modificar código o añadir nuevas funciones, **todo desarrollador o agente d
 
 ### Regla 3: Adventure / MiniMessage
 - Todos los textos enviados al usuario deben formatearse con **Kyori Adventure `MiniMessage`** o componentes nativos de Adventure. Evitar el uso obsoleto de `ChatColor` con códigos `&` o `§`.
+- Ningún texto visible para el jugador debe quedar escrito en el código: añade la clave a `messages.yml` y usa `plugin.getMessageService()`.
 
 ### Regla 4: APIs Modernas de Paper
 - No usar métodos obsoletos de Bukkit (ej: usar `player.getAttribute(Attribute.MAX_HEALTH)` en vez de `player.getMaxHealth()`, `player.teleportAsync()` en vez de llamadas síncronas bloqueantes, etc.).
+
+### Regla 5: Auditoría de acciones administrativas
+- Toda acción de staff que lea o modifique datos de un jugador, cambie el estado de un módulo o fuerce una operación debe registrarse con `plugin.getAuditService().record(...)`.
+- Reutiliza `AuditAction`; si la acción es nueva, añade una entrada al enum con un código estable y una etiqueta en español.
 
 ---
 
@@ -77,7 +83,13 @@ dev.ndh.survival/
 │   ├── command/
 │   │   ├── NdhCommandRouter.java        # Router central y autocompletador estricto
 │   │   ├── NdhSubCommand.java           # Interfaz base de subcomandos
-│   │   └── impl/                        # Subcomandos centrales (ayuda, estado, recargar)
+│   │   └── impl/                        # Subcomandos centrales (ayuda, estado, recargar, auditoria)
+│   ├── message/
+│   │   └── MessageService.java          # messages.yml, MiniMessage y placeholders seguros
+│   ├── audit/
+│   │   ├── AuditService.java            # Registro JSONL diario y consultas
+│   │   ├── AuditEntry.java              # Entrada serializable
+│   │   └── AuditAction.java             # Catálogo de acciones auditables
 │   └── module/
 │       ├── ModuleManager.java           # Gestor del ciclo de vida de los módulos
 │       └── SurvivalModule.java          # Contrato que implementa cada módulo
@@ -293,7 +305,48 @@ Edita `dev/ndh/survival/NdhSurvivalPlugin.java` y añade tu módulo en el métod
 
 ---
 
-## 5. Compilación y Validación
+## 5. Servicios Compartidos del Núcleo
+
+`MessageService` y `AuditService` se crean en `NdhSurvivalPlugin.onLoad()`, antes
+de habilitar los módulos. No los uses desde constructores ni inicializadores de
+campo del plugin: en `onLoad()` y en adelante están garantizados.
+
+### Mensajes (`MessageService`)
+
+No escribas texto visible directamente en el código. Añade la clave a
+`src/main/resources/messages.yml` y envíala así:
+
+```java
+plugin.getMessageService().send(sender, "invsee.no-permission");
+plugin.getMessageService().send(viewer, "invsee.player-not-found", Map.of("player", nombre));
+```
+
+- `{prefix}` se sustituye por la clave `prefix`.
+- Los valores del `Map` se insertan como texto plano mediante las etiquetas
+  `<clave>`; un nombre de jugador no puede inyectar MiniMessage.
+- Las claves ausentes conservan el valor por defecto del JAR, así que una
+  actualización nunca deja mensajes vacíos.
+- `/ndh recargar` recarga también `messages.yml`.
+
+### Auditoría (`AuditService`)
+
+Registra las acciones administrativas con el actor, el objetivo, el mundo,
+las coordenadas y el resultado:
+
+```java
+plugin.getAuditService().record(AuditAction.INVSEE_EDIT, viewer, targetName, true,
+        Map.of("uuid", uuid.toString(), "online", "true"));
+```
+
+- El formato es JSONL diario en `plugins/ndhSurvival/auditoria/`.
+- La escritura va a un hilo demonio; `flush()` fuerza la cola (lo usa
+  `/ndh auditoria`).
+- La retención y el límite de resultados se configuran en `auditoria.*`.
+- Si añades una acción nueva, amplía `AuditAction` con un código estable.
+
+---
+
+## 6. Compilación y Validación
 
 Ejecuta siempre los siguientes comandos Maven antes de dar una tarea por terminada:
 
@@ -308,11 +361,11 @@ mvn test
 mvn clean package
 ```
 
-El artefacto generado se ubicará en `target/ndhSurvival-1.1.0.jar`.
+El artefacto generado se ubicará en `target/ndhSurvival-1.2.0.jar`.
 
 ---
 
-## 6. Nulabilidad (JSpecify) y el análisis de `null` del IDE
+## 7. Nulabilidad (JSpecify) y el análisis de `null` del IDE
 
 **Qué pasa:** Paper API 26.1 se publica con anotaciones **JSpecify** (`org.jspecify.annotations.NullMarked`) en sus paquetes `io.papermc.*`. Al abrir el proyecto en VS Code, el Language Server de Java (Eclipse JDT) activa automáticamente su análisis de nulabilidad (`java.compile.nullAnalysis.mode`), y entonces cada interacción entre **nuestro código** y las clases anotadas de Paper genera avisos del tipo:
 

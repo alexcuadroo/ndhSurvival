@@ -1,10 +1,9 @@
 package dev.ndh.survival.modules.invsee.listener;
 
+import dev.ndh.survival.NdhSurvivalPlugin;
 import dev.ndh.survival.modules.invsee.gui.EnderSeeHolder;
 import dev.ndh.survival.modules.invsee.gui.InvSeeHolder;
 import dev.ndh.survival.modules.invsee.manager.SessionManager;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
@@ -29,14 +28,13 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
 
 public class InventorySyncListener implements Listener {
 
-    private final JavaPlugin plugin;
+    private final NdhSurvivalPlugin plugin;
     private final SessionManager sessionManager;
 
-    public InventorySyncListener(JavaPlugin plugin, SessionManager sessionManager) {
+    public InventorySyncListener(NdhSurvivalPlugin plugin, SessionManager sessionManager) {
         this.plugin = plugin;
         this.sessionManager = sessionManager;
     }
@@ -73,7 +71,7 @@ public class InventorySyncListener implements Listener {
         if (rawSlot == InvSeeHolder.SLOT_ENDERCHEST_BTN) {
             event.setCancelled(true);
             if (!viewer.hasPermission("invsee.enderchest") && !viewer.hasPermission("ndh.admin")) {
-                viewer.sendMessage(Component.text("No tienes permiso para ver el Ender Chest.", NamedTextColor.RED));
+                plugin.getMessageService().send(viewer, "invsee.no-permission-ender");
                 return;
             }
             OfflinePlayer target = Bukkit.getOfflinePlayer(holder.getTargetUuid());
@@ -113,7 +111,7 @@ public class InventorySyncListener implements Listener {
 
         holder.markModificationPending();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            sessionManager.handleInvSeeGuiModification(holder);
+            sessionManager.handleInvSeeGuiModification(viewer, holder);
         });
     }
 
@@ -126,11 +124,11 @@ public class InventorySyncListener implements Listener {
 
             if (rawSlot == EnderSeeHolder.SLOT_BACK_BUTTON) {
                 if (!viewer.hasPermission("invsee.use") && !viewer.hasPermission("ndh.admin")) {
-                    viewer.sendMessage(Component.text("No tienes permiso para ver el inventario principal.", NamedTextColor.RED));
+                    plugin.getMessageService().send(viewer, "invsee.no-permission-inventory");
                     return;
                 }
                 if (viewer.hasPermission("invsee.enderchest.edit") || viewer.hasPermission("ndh.admin")) {
-                    sessionManager.handleEnderSeeGuiModification(holder);
+                    sessionManager.handleEnderSeeGuiModification(viewer, holder);
                 }
                 sessionManager.cancelReturnToInvSee(viewer.getUniqueId());
                 OfflinePlayer target = Bukkit.getOfflinePlayer(holder.getTargetUuid());
@@ -141,7 +139,7 @@ public class InventorySyncListener implements Listener {
 
             if (rawSlot == EnderSeeHolder.SLOT_CLOSE_BUTTON) {
                 if (viewer.hasPermission("invsee.enderchest.edit") || viewer.hasPermission("ndh.admin")) {
-                    sessionManager.handleEnderSeeGuiModification(holder);
+                    sessionManager.handleEnderSeeGuiModification(viewer, holder);
                 }
                 sessionManager.cancelReturnToInvSee(viewer.getUniqueId());
                 viewer.playSound(viewer.getLocation(), Sound.BLOCK_ENDER_CHEST_CLOSE, 0.7f, 1.0f);
@@ -174,7 +172,7 @@ public class InventorySyncListener implements Listener {
 
         holder.markModificationPending();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            sessionManager.handleEnderSeeGuiModification(holder);
+            sessionManager.handleEnderSeeGuiModification(viewer, holder);
         });
     }
 
@@ -213,7 +211,7 @@ public class InventorySyncListener implements Listener {
             if (affectsTop) {
                 invHolder.markModificationPending();
                 Bukkit.getScheduler().runTask(plugin, () -> {
-                    sessionManager.handleInvSeeGuiModification(invHolder);
+                    sessionManager.handleInvSeeGuiModification(viewer, invHolder);
                 });
             }
             return;
@@ -245,7 +243,7 @@ public class InventorySyncListener implements Listener {
             if (affectsTop) {
                 enderHolder.markModificationPending();
                 Bukkit.getScheduler().runTask(plugin, () -> {
-                    sessionManager.handleEnderSeeGuiModification(enderHolder);
+                    sessionManager.handleEnderSeeGuiModification(viewer, enderHolder);
                 });
             }
             return;

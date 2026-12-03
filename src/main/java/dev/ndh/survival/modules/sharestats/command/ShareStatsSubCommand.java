@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.sharestats.command;
 
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.modules.sharestats.ShareStatsModule;
 import net.kyori.adventure.text.Component;
@@ -9,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Subcomando para controlar la sincronización global de estadísticas (/ndh estadisticas).
@@ -61,6 +63,8 @@ public final class ShareStatsSubCommand implements NdhSubCommand {
         if (sub.equals("recargar") || sub.equals("reload")) {
             module.getPlugin().reloadConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "sharestats", true,
+                    Map.of("modulo", "sharestats"));
             sender.sendMessage(Component.text("[ShareStats] Configuración recargada correctamente.", NamedTextColor.GREEN));
             return;
         }
@@ -77,6 +81,8 @@ public final class ShareStatsSubCommand implements NdhSubCommand {
             }
 
             module.setStatsEnabled(shouldEnable);
+            module.getPlugin().getAuditService().record(AuditAction.MODULE_TOGGLE, sender, "sharestats", true,
+                    Map.of("modulo", "sharestats", "estado", shouldEnable ? "activar" : "desactivar"));
             if (shouldEnable) {
                 sender.sendMessage(Component.text("ShareStats activado. Las estadísticas del primer jugador en línea se compartirán.", NamedTextColor.GREEN));
             } else {

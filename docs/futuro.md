@@ -4,7 +4,7 @@ Este documento recoge las propuestas de mejora para el plugin, ordenadas por
 valor para el servidor. No es un compromiso de implementación: sirve como
 backlog común para decidir qué fase se acomete primero.
 
-Fecha de revisión: 2026-12-02.
+Fecha de revisión: 2026-12-03.
 
 ---
 
@@ -34,6 +34,11 @@ Antes de añadir una función nueva, se aplicarán estos criterios:
 ### 2.1. Auditoría de acciones administrativas — `/ndh auditoria`
 
 **Prioridad:** máxima. Es la base de confianza en un servidor con varios admins.
+
+**Estado: implementado en 1.2.0 (básico).** `AuditService` escribe JSONL diario
+en `plugins/ndhSurvival/auditoria/` y `/ndh auditoria` permite filtrar por
+jugador, staff o texto. Queda pendiente la restauración (`/ndh auditoria
+restaurar <id>`).
 
 **Qué registra:**
 
@@ -169,10 +174,16 @@ Un GUI con:
 
 **Prioridad:** media-alta.
 
-Mover todos los textos a un único archivo MiniMessage:
+**Estado: implementado en 1.2.0.** `MessageService` carga `messages.yml`,
+sobrescribe solo las claves definidas por el servidor y recarga junto a
+`/ndh recargar`. InvSee, CreeperAsk y sus GUI ya usan el archivo; RTP,
+Barrendero y Saludo conservan todavía sus claves en `config.yml` y pueden
+migrarse de forma incremental.
 
-- InvSee, CreeperAsk, RTP, Barrendero y Saludo.
-- Mensajes de error, avisos, títulos, action bars y GUI.
+Pendiente de migrar a `messages.yml`:
+
+- RTP, Barrendero y Saludo (hoy siguen en `config.yml`).
+- Mensajes de error, avisos, títulos, action bars y GUI restantes.
 - Placeholders documentados.
 
 **Comandos propuestos:**
@@ -521,6 +532,7 @@ Para sanciones serias se integrará LiteBans o un plugin equivalente.
 
 ## 8. Próxima decisión
 
-Elegir la primera fase a implementar. La recomendación es terminar la Fase 0
-(correcciones y auditoría) antes de abrir módulos nuevos, para que cualquier
-acción administrativa quede registrada desde el primer día.
+La Fase 0 quedó cerrada y la base de mensajes y auditoría está disponible
+desde 1.2.0. El siguiente bloque recomendado de la Fase 1 es `/ndh quien` +
+`/ndh buscar`, seguido de `/ndh respaldo` y `/ndh diagnostico`; `/ndh hogar`
+puede esperar a que exista el `PlayerLookupService` compartido.

@@ -28,6 +28,10 @@ public final class CreeperAskModule implements SurvivalModule {
         this.plugin = plugin;
     }
 
+    public NdhSurvivalPlugin getPlugin() {
+        return plugin;
+    }
+
     @Override
     public String getId() {
         return "creeperask";

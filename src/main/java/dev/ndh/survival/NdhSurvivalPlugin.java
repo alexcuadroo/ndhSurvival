@@ -1,6 +1,8 @@
 package dev.ndh.survival;
 
 import dev.ndh.survival.core.command.NdhCommandRouter;
+import dev.ndh.survival.core.audit.AuditService;
+import dev.ndh.survival.core.message.MessageService;
 import dev.ndh.survival.core.module.ModuleManager;
 import dev.ndh.survival.modules.barrendero.BarrenderoModule;
 import dev.ndh.survival.modules.creeperask.CreeperAskModule;
@@ -11,6 +13,7 @@ import dev.ndh.survival.modules.sharestats.ShareStatsModule;
 import dev.ndh.survival.modules.tpa.TpaModule;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -23,6 +26,15 @@ public final class NdhSurvivalPlugin extends JavaPlugin {
 
     private final ModuleManager moduleManager = new ModuleManager(this);
     private final NdhCommandRouter commandRouter = new NdhCommandRouter(this);
+    private @Nullable MessageService messageService;
+    private @Nullable AuditService auditService;
+
+    @Override
+    public void onLoad() {
+        // getDataFolder() solo es válido a partir de onLoad.
+        this.messageService = new MessageService(this);
+        this.auditService = new AuditService(this);
+    }
 
     @Override
     public void onEnable() {
@@ -57,6 +69,10 @@ public final class NdhSurvivalPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         this.moduleManager.disableAll();
+        AuditService auditService = this.auditService;
+        if (auditService != null) {
+            auditService.close();
+        }
         getLogger().info("ndhSurvival deshabilitado correctamente.");
     }
 
@@ -66,5 +82,27 @@ public final class NdhSurvivalPlugin extends JavaPlugin {
 
     public NdhCommandRouter getCommandRouter() {
         return commandRouter;
+    }
+
+    /**
+     * @return servicio de mensajes compartido, ya inicializado en {@code onLoad()}
+     */
+    public MessageService getMessageService() {
+        MessageService service = this.messageService;
+        if (service == null) {
+            throw new IllegalStateException("MessageService no inicializado");
+        }
+        return service;
+    }
+
+    /**
+     * @return servicio de auditoría compartido, ya inicializado en {@code onLoad()}
+     */
+    public AuditService getAuditService() {
+        AuditService service = this.auditService;
+        if (service == null) {
+            throw new IllegalStateException("AuditService no inicializado");
+        }
+        return service;
     }
 }

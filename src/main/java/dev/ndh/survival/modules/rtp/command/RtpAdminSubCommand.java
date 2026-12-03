@@ -3,12 +3,14 @@ package dev.ndh.survival.modules.rtp.command;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.modules.rtp.RtpConfig;
 import dev.ndh.survival.modules.rtp.RtpModule;
@@ -79,12 +81,16 @@ public final class RtpAdminSubCommand implements NdhSubCommand {
                 module.getPlugin().getConfig().set("rtp.enabled", enable);
                 module.getPlugin().saveConfig();
                 module.onReload();
+                module.getPlugin().getAuditService().record(AuditAction.MODULE_TOGGLE, sender, "rtp", true,
+                        Map.of("modulo", "rtp", "estado", enable ? "activar" : "desactivar"));
                 sender.sendMessage(MINI.deserialize("<gold>[RTP]</gold> Módulo Random Teleport "
                         + (enable ? "<green>activado</green>." : "<red>desactivado</red>.")));
             }
             case "recargar", "reload" -> {
                 module.getPlugin().reloadConfig();
                 module.onReload();
+                module.getPlugin().getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "rtp", true,
+                        Map.of("modulo", "rtp"));
                 sender.sendMessage(MINI.deserialize("<green>[RTP] Configuración recargada correctamente.</green>"));
             }
             case "tp", "force" -> {
@@ -105,6 +111,8 @@ public final class RtpAdminSubCommand implements NdhSubCommand {
 
                 sender.sendMessage(MINI.deserialize("<green>[RTP] Teletransportando aleatoriamente a <yellow>"
                         + target.getName() + "</yellow> (sin esperas)...</green>"));
+                module.getPlugin().getAuditService().record(AuditAction.RTP_TELEPORT, sender, target.getName(), true,
+                        Map.of("forzado", "true"));
                 module.startPlayerRtp(target, true);
             }
             case "limpiarcooldown", "clearcooldown", "resetcooldown" -> {
@@ -115,6 +123,8 @@ public final class RtpAdminSubCommand implements NdhSubCommand {
                 }
                 if (args[1].equalsIgnoreCase("todos") || args[1].equalsIgnoreCase("all")) {
                     module.clearAllCooldowns();
+                    module.getPlugin().getAuditService().record(AuditAction.RTP_COOLDOWN_CLEAR, sender, "todos", true,
+                            Map.of("alcance", "todos"));
                     sender.sendMessage(MINI.deserialize(
                             "<green>[RTP] Se han reiniciado los cooldowns de todos los jugadores.</green>"));
                     return;
@@ -126,6 +136,8 @@ public final class RtpAdminSubCommand implements NdhSubCommand {
                     return;
                 }
                 module.clearCooldown(target.getUniqueId());
+                module.getPlugin().getAuditService().record(AuditAction.RTP_COOLDOWN_CLEAR, sender, target.getName(),
+                        true, Map.of("alcance", "jugador"));
                 sender.sendMessage(MINI.deserialize(
                         "<green>[RTP] Cooldown reiniciado para <yellow>" + target.getName() + "</yellow>.</green>"));
             }

@@ -18,6 +18,7 @@ import org.bukkit.command.TabCompleter;
 import org.jspecify.annotations.Nullable;
 
 import dev.ndh.survival.NdhSurvivalPlugin;
+import dev.ndh.survival.core.command.impl.AuditoriaSubCommand;
 import dev.ndh.survival.core.command.impl.AyudaSubCommand;
 import dev.ndh.survival.core.command.impl.EstadoSubCommand;
 import dev.ndh.survival.core.command.impl.RecargarSubCommand;
@@ -128,6 +129,7 @@ public final class NdhCommandRouter implements CommandExecutor, TabCompleter {
         registerSubCommand(new AyudaSubCommand(this));
         registerSubCommand(new EstadoSubCommand(plugin));
         registerSubCommand(new RecargarSubCommand(plugin));
+        registerSubCommand(new AuditoriaSubCommand(plugin));
         registerSubCommand(new dev.ndh.survival.core.command.impl.ModulosSubCommand(plugin));
     }
 

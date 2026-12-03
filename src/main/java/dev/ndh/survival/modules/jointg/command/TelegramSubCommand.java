@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.jointg.command;
 
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.modules.jointg.JoinTgModule;
 import dev.ndh.survival.modules.jointg.telegram.TelegramNotifier;
@@ -9,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Subcomando para administrar las notificaciones de Telegram (/ndh telegram).
@@ -62,6 +64,8 @@ public final class TelegramSubCommand implements NdhSubCommand {
         if (sub.equals("recargar") || sub.equals("reload")) {
             module.getPlugin().reloadConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "jointg", true,
+                    Map.of("modulo", "jointg"));
             sender.sendMessage(MINI_MESSAGE.deserialize("<green>[Telegram] Configuración recargada correctamente.</green>"));
             return;
         }
@@ -72,6 +76,8 @@ public final class TelegramSubCommand implements NdhSubCommand {
             module.getPlugin().getConfig().set("jointg.telegram-enabled", enableTg);
             module.getPlugin().saveConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.MODULE_TOGGLE, sender, "jointg", true,
+                    Map.of("modulo", "jointg", "estado", enableTg ? "activar" : "desactivar"));
             TelegramNotifier notifier = module.getNotifier();
             boolean tgActive = notifier != null && notifier.isEnabled();
             sender.sendMessage(MINI_MESSAGE.deserialize(

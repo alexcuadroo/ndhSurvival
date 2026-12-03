@@ -2,10 +2,12 @@ package dev.ndh.survival.modules.barrendero.command;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.bukkit.command.CommandSender;
 import org.jspecify.annotations.Nullable;
 
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.modules.barrendero.BarrenderoConfig;
 import dev.ndh.survival.modules.barrendero.BarrenderoModule;
@@ -68,6 +70,8 @@ public final class BarrenderoSubCommand implements NdhSubCommand {
         if (sub.equals("recargar") || sub.equals("reload")) {
             module.getPlugin().reloadConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "barrendero", true,
+                    Map.of("modulo", "barrendero"));
             sender.sendMessage(MINI.deserialize("<green>[Barrendero] Configuración recargada correctamente.</green>"));
             return;
         }
@@ -80,6 +84,8 @@ public final class BarrenderoSubCommand implements NdhSubCommand {
                 return;
             }
             int removed = cm.runCleanup(false);
+            module.getPlugin().getAuditService().record(AuditAction.CLEANUP, sender, "barrendero", true,
+                    Map.of("eliminados", String.valueOf(removed), "manual", "true"));
             sender.sendMessage(MINI.deserialize("<green>[Barrendero] Limpieza manual ejecutada: <yellow>" + removed
                     + "</yellow> items eliminados.</green>"));
             return;
@@ -90,6 +96,8 @@ public final class BarrenderoSubCommand implements NdhSubCommand {
             module.getPlugin().getConfig().set("barrendero.enabled", enable);
             module.getPlugin().saveConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.MODULE_TOGGLE, sender, "barrendero", true,
+                    Map.of("modulo", "barrendero", "estado", enable ? "activar" : "desactivar"));
             sender.sendMessage(MINI.deserialize("<yellow>[Barrendero] Limpieza automática "
                     + (enable ? "<green>activada</green>." : "<red>desactivada</red>.")));
             return;

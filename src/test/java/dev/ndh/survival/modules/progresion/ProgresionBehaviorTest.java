@@ -38,6 +38,7 @@ class ProgresionBehaviorTest {
         plugin = mock(NdhSurvivalPlugin.class);
         when(plugin.getName()).thenReturn("ndhSurvival");
         when(plugin.namespace()).thenReturn("ndhsurvival");
+        when(plugin.getAuditService()).thenReturn(mock(dev.ndh.survival.core.audit.AuditService.class));
         service = mock(ProgressionService.class);
         when(module.service()).thenReturn(service);
         when(service.active()).thenReturn(true);

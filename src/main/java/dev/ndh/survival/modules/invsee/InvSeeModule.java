@@ -3,14 +3,13 @@ package dev.ndh.survival.modules.invsee;
 import dev.ndh.survival.NdhSurvivalPlugin;
 import dev.ndh.survival.modules.invsee.command.EnderChestSubCommand;
 import dev.ndh.survival.modules.invsee.command.InventarioSubCommand;
+import dev.ndh.survival.core.message.MessageService;
 import dev.ndh.survival.core.module.SurvivalModule;
 import dev.ndh.survival.modules.invsee.gui.EnderSeeHolder;
 import dev.ndh.survival.modules.invsee.gui.InvSeeHolder;
 import dev.ndh.survival.modules.invsee.listener.InventorySyncListener;
 import dev.ndh.survival.modules.invsee.manager.SessionManager;
 import dev.ndh.survival.modules.invsee.storage.OfflineDataAccess;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -21,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -134,24 +134,25 @@ public final class InvSeeModule implements SurvivalModule {
     }
 
     public void executeInvSee(CommandSender sender, String[] args) {
+        MessageService messages = plugin.getMessageService();
         if (!(sender instanceof Player viewer)) {
-            sender.sendMessage(Component.text("Este comando solo puede ser ejecutado por un jugador dentro del servidor.", NamedTextColor.RED));
+            messages.send(sender, "invsee.player-only");
             return;
         }
 
         if (!viewer.hasPermission("invsee.use") && !viewer.hasPermission("ndh.admin")) {
-            viewer.sendMessage(Component.text("No tienes permiso para usar este comando.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.no-permission");
             return;
         }
 
         SessionManager sessionManager = this.sessionManager;
         if (sessionManager == null) {
-            viewer.sendMessage(Component.text("El módulo InvSee no está inicializado.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.not-initialized");
             return;
         }
 
         if (args.length < 1) {
-            viewer.sendMessage(Component.text("Uso: /ndh openinv <jugador|uuid> [ender]", NamedTextColor.YELLOW));
+            messages.send(viewer, "invsee.usage");
             return;
         }
 
@@ -161,7 +162,7 @@ public final class InvSeeModule implements SurvivalModule {
         resolveOfflinePlayer(targetArg, target -> {
             if (this.sessionManager != sessionManager) return;
             if (target == null) {
-                viewer.sendMessage(Component.text("No se encontró al jugador '" + targetArg + "'.", NamedTextColor.RED));
+                messages.send(viewer, "invsee.player-not-found", Map.of("player", targetArg));
                 return;
             }
 
@@ -170,13 +171,13 @@ public final class InvSeeModule implements SurvivalModule {
                     && !viewer.hasPermission("invsee.exempt.bypass")
                     && !viewer.hasPermission("ndh.admin")
                     && !onlineTarget.getUniqueId().equals(viewer.getUniqueId())) {
-                viewer.sendMessage(Component.text("No puedes inspeccionar el inventario de este jugador (está protegido).", NamedTextColor.RED));
+                messages.send(viewer, "invsee.exempt-inventory");
                 return;
             }
 
             if (openEnder) {
                 if (!viewer.hasPermission("invsee.enderchest") && !viewer.hasPermission("ndh.admin")) {
-                    viewer.sendMessage(Component.text("No tienes permiso para inspeccionar el Ender Chest.", NamedTextColor.RED));
+                    messages.send(viewer, "invsee.no-permission-ender");
                     return;
                 }
                 sessionManager.openEnderChestSee(viewer, target, true);
@@ -187,24 +188,25 @@ public final class InvSeeModule implements SurvivalModule {
     }
 
     public void executeEnderSee(CommandSender sender, String[] args) {
+        MessageService messages = plugin.getMessageService();
         if (!(sender instanceof Player viewer)) {
-            sender.sendMessage(Component.text("Este comando solo puede ser ejecutado por un jugador dentro del servidor.", NamedTextColor.RED));
+            messages.send(sender, "invsee.player-only");
             return;
         }
 
         if (!viewer.hasPermission("invsee.enderchest") && !viewer.hasPermission("ndh.admin")) {
-            viewer.sendMessage(Component.text("No tienes permiso para usar este comando.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.no-permission");
             return;
         }
 
         SessionManager sessionManager = this.sessionManager;
         if (sessionManager == null) {
-            viewer.sendMessage(Component.text("El módulo InvSee no está inicializado.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.not-initialized");
             return;
         }
 
         if (args.length < 1) {
-            viewer.sendMessage(Component.text("Uso: /ndh endersee <jugador|uuid>", NamedTextColor.YELLOW));
+            messages.send(viewer, "invsee.usage-ender");
             return;
         }
 
@@ -212,7 +214,7 @@ public final class InvSeeModule implements SurvivalModule {
         resolveOfflinePlayer(targetArg, target -> {
             if (this.sessionManager != sessionManager) return;
             if (target == null) {
-                viewer.sendMessage(Component.text("No se encontró al jugador '" + targetArg + "'.", NamedTextColor.RED));
+                messages.send(viewer, "invsee.player-not-found", Map.of("player", targetArg));
                 return;
             }
 
@@ -221,7 +223,7 @@ public final class InvSeeModule implements SurvivalModule {
                     && !viewer.hasPermission("invsee.exempt.bypass")
                     && !viewer.hasPermission("ndh.admin")
                     && !onlineTarget.getUniqueId().equals(viewer.getUniqueId())) {
-                viewer.sendMessage(Component.text("No puedes inspeccionar el Ender Chest de este jugador (está protegido).", NamedTextColor.RED));
+                messages.send(viewer, "invsee.exempt-ender");
                 return;
             }
 

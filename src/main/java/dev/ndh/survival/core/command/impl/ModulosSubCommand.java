@@ -1,6 +1,7 @@
 package dev.ndh.survival.core.command.impl;
 
 import dev.ndh.survival.NdhSurvivalPlugin;
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import java.util.List;
 import java.util.Locale;
@@ -51,8 +52,12 @@ public final class ModulosSubCommand implements NdhSubCommand {
         }
         try {
             plugin.getModuleManager().setEnabled(id, action.equals("activar"));
+            plugin.getAuditService().record(AuditAction.MODULE_TOGGLE, sender, id, true,
+                    Map.of("accion", action, "modulo", name));
             showState(sender, name);
         } catch (IllegalArgumentException | IllegalStateException exception) {
+            plugin.getAuditService().record(AuditAction.MODULE_TOGGLE, sender, id, false,
+                    Map.of("accion", action, "modulo", name, "error", String.valueOf(exception.getMessage())));
             tell(sender, exception.getMessage());
         }
     }

@@ -12,7 +12,7 @@ softdepend:
 commands:
   ndh:
     description: Comando principal de ndhSurvival con subcomandos y autocompletado.
-    usage: /ndh <ayuda|barrendero|creeper|enderchest|estadisticas|estado|inventario|modulos|progresion|recargar|rtp|saludo|telegram|tpa|tpaqui>
+    usage: /ndh <auditoria|ayuda|barrendero|creeper|enderchest|estadisticas|estado|inventario|modulos|progresion|recargar|rtp|saludo|telegram|tpa|tpaqui>
     aliases:
       - ndhsurvival
   rtp:
@@ -49,6 +49,11 @@ permissions:
       ndh.tpaqui.use: true
       ndh.tpa.bypass.cooldown: true
       ndh.tpa.bypass.warmup: true
+      ndh.auditoria.ver: true
+
+  ndh.auditoria.ver:
+    description: Permite consultar el registro de acciones administrativas (/ndh auditoria).
+    default: op
 
   creeperask.admin:
     description: Permite activar o desactivar CreeperAsk (/ndh creeperask).

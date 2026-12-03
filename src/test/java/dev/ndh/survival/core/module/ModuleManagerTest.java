@@ -55,6 +55,7 @@ class ModuleManagerTest {
         var plugin = mock(NdhSurvivalPlugin.class);
         var manager = mock(ModuleManager.class);
         when(plugin.getModuleManager()).thenReturn(manager);
+        when(plugin.getAuditService()).thenReturn(mock(dev.ndh.survival.core.audit.AuditService.class));
         var command = new ModulosSubCommand(plugin);
         var sender = mock(CommandSender.class);
         command.execute(sender, "modulos", new String[] {"inventarios", "activar"});

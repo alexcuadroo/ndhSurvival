@@ -1,10 +1,12 @@
 package dev.ndh.survival.modules.progresion.command;
 
 import dev.ndh.survival.NdhSurvivalPlugin;
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.modules.progresion.ProgresionModule;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -45,6 +47,8 @@ public final class ProgresionSubCommand implements NdhSubCommand {
             if ((action.equals("activar") || action.equals("desactivar")) && args.length == 1) {
                 boolean enabled = action.equals("activar");
                 module.setEnabled(enabled);
+                plugin.getAuditService().record(AuditAction.PROGRESSION_CHANGE, sender, "progresion", true,
+                        Map.of("accion", action));
                 tell(sender, enabled ? "Módulo activado. Consulta /ndh progresion estado; para una nueva temporada usa /ndh progresion iniciar."
                         : "Módulo desactivado. Temporada conservada.");
                 return;
@@ -52,6 +56,8 @@ public final class ProgresionSubCommand implements NdhSubCommand {
             if (action.equals("recargar") && args.length == 1) {
                 plugin.reloadConfig();
                 module.onReload();
+                plugin.getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "progresion", true,
+                        Map.of("modulo", "progresion"));
                 tell(sender, "Configuración recargada." + (module.isEnabled() ? "" : " Módulo inactivo; consulta /ndh progresion estado."));
                 return;
             }
@@ -93,8 +99,12 @@ public final class ProgresionSubCommand implements NdhSubCommand {
                 tell(sender, "Primero inicia una temporada."); return;
             }
             service.change(action, action.equals("dia") ? parseDay(args[1]) : 1);
+            plugin.getAuditService().record(AuditAction.PROGRESSION_CHANGE, sender, "progresion",
+                    service.operational(), Map.of("accion", action, "dia", String.valueOf(clock.day())));
             tell(sender, service.operational() ? "Operación aplicada. Día " + clock.day() + "." : "Error al guardar; progresión detenida. Consulta la consola.");
         } catch (IllegalArgumentException | IllegalStateException exception) {
+            plugin.getAuditService().record(AuditAction.PROGRESSION_CHANGE, sender, "progresion", false,
+                    Map.of("accion", action, "error", String.valueOf(exception.getMessage())));
             tell(sender, "No se aplicó la operación: " + exception.getMessage());
         }
     }

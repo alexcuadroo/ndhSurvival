@@ -53,7 +53,7 @@ public final class CreeperProximityTask extends BukkitRunnable {
 
             nearestCreeper.ifPresent(creeper -> {
                 this.sessionManager.start(player, creeper);
-                GuiManager.open(player);
+                GuiManager.open(player, this.module.getPlugin().getMessageService());
             });
         }
     }

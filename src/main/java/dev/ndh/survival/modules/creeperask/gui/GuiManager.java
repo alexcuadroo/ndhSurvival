@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.creeperask.gui;
 
+import dev.ndh.survival.core.message.MessageService;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -15,12 +16,15 @@ public final class GuiManager {
     private GuiManager() {
     }
 
-    public static void open(Player player) {
+    public static void open(Player player, MessageService messages) {
         AskInventoryHolder holder = new AskInventoryHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 9, Component.text("¿Puedo explotar?"));
+        Inventory inventory = Bukkit.createInventory(holder, 9,
+                messages.component("creeperask.gui.title"));
         holder.setInventory(inventory);
-        inventory.setItem(ACCEPT_SLOT, button(Material.GREEN_STAINED_GLASS, Component.text("Sí, explota")));
-        inventory.setItem(DENY_SLOT, button(Material.RED_STAINED_GLASS, Component.text("No, aléjate")));
+        inventory.setItem(ACCEPT_SLOT, button(Material.GREEN_STAINED_GLASS,
+                messages.component("creeperask.gui.accept")));
+        inventory.setItem(DENY_SLOT, button(Material.RED_STAINED_GLASS,
+                messages.component("creeperask.gui.deny")));
         player.openInventory(inventory);
     }
 

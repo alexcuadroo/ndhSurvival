@@ -52,6 +52,7 @@ progresion:
 #   /ndh progresion <estado|calendario|activar|desactivar|iniciar|pausar|continuar|dia|reiniciar|recargar>
 #   /ndh tpa <jugador|aceptar|rechazar|cancelar|ignorar|desbloquear|estado>
 #   /ndh tpaqui <jugador>
+#   /ndh auditoria [jugador|staff|buscar|estado]
 #   /ndh estado
 #   /ndh modulos <creeper|inventarios|saludo|telegram|barrendero|estadisticas|rtp|progresion|tpa> <activar|desactivar|estado>
 #   /ndh recargar [todos|<modulo>]
@@ -251,3 +252,16 @@ tpa:
   # aparezcan aquí usan el texto por defecto del plugin.
   messages:
     prefix: "<aqua>[TPA]</aqua>"
+
+# ----------------------------------------------------------
+# 7. Auditoría de acciones administrativas
+# Registro JSONL diario en plugins/ndhSurvival/auditoria/.
+# Consulta con /ndh auditoria (permiso ndh.auditoria.ver).
+# ----------------------------------------------------------
+auditoria:
+  # Si es false, deja de registrar nuevas acciones (las anteriores siguen visibles).
+  enabled: true
+  # Días que se conservan los archivos. 0 = sin límite.
+  retention-days: 30
+  # Máximo de entradas devueltas por consulta (1-500).
+  max-results: 50

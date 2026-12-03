@@ -1,0 +1,122 @@
+# ==========================================================
+#                ndhSurvival - Mensajes
+# ==========================================================
+# Todos los textos se procesan con MiniMessage:
+#   https://docs.advntr.dev/minimessage/format.html
+#
+# {prefix} se sustituye por la clave "prefix".
+# El resto de valores se pasan como <clave> y se insertan como texto plano
+# (un nombre de jugador no puede inyectar formato).
+#
+# Puedes sobrescribir cualquier clave desde plugins/ndhSurvival/messages.yml.
+# Las claves que no aparezcan conservan el texto por defecto del plugin.
+
+prefix: "<gray>[<gold>ndh</gold>]</gray>"
+
+general:
+  player-only: "{prefix} <red>Este comando solo puede usarlo un jugador.</red>"
+  no-permission: "{prefix} <red>No tienes permiso para usar esta función.</red>"
+  usage: "{prefix} <yellow>Uso: <usage></yellow>"
+
+# ----------------------------------------------------------
+# InvSee (inventarios y Ender Chest)
+# ----------------------------------------------------------
+invsee:
+  player-only: "{prefix} <red>Este comando solo puede ejecutarlo un jugador dentro del servidor.</red>"
+  no-permission: "{prefix} <red>No tienes permiso para inspeccionar inventarios.</red>"
+  no-permission-ender: "{prefix} <red>No tienes permiso para inspeccionar el Ender Chest.</red>"
+  no-permission-inventory: "{prefix} <red>No tienes permiso para ver el inventario principal.</red>"
+  not-initialized: "{prefix} <red>El módulo InvSee no está inicializado.</red>"
+  usage: "{prefix} <yellow>Uso: /ndh inventario <jugador|uuid></yellow>"
+  usage-ender: "{prefix} <yellow>Uso: /ndh enderchest <jugador|uuid></yellow>"
+  player-not-found: "{prefix} <red>No se encontró al jugador <yellow><player></yellow>.</red>"
+  exempt-inventory: "{prefix} <red>No puedes inspeccionar el inventario de este jugador (está protegido).</red>"
+  exempt-ender: "{prefix} <red>No puedes inspeccionar el Ender Chest de este jugador (está protegido).</red>"
+  offline-no-permission-inventory: "{prefix} <red>No tienes permiso para ver inventarios de jugadores desconectados.</red>"
+  offline-no-permission-ender: "{prefix} <red>No tienes permiso para ver el Ender Chest de jugadores desconectados.</red>"
+  offline-no-data: "{prefix} <red>El jugador <yellow><player></yellow> nunca ha entrado al servidor o no tiene archivo .dat.</red>"
+  loading-inventory: "{prefix} <gray>Cargando datos offline de <yellow><player></yellow>...</gray>"
+  loading-ender: "{prefix} <gray>Cargando Ender Chest offline de <yellow><player></yellow>...</gray>"
+  load-error: "{prefix} <red>Error al leer el archivo de datos (.dat) de <yellow><player></yellow>.</red>"
+  gui:
+    title-online: "<dark_gray>Inventario: </dark_gray><gold><bold><target></bold></gold> <green>(Online)</green>"
+    title-offline: "<dark_gray>Inventario: </dark_gray><gold><bold><target></bold></gold> <red>(Offline)</red>"
+    status-online: "<green><bold>● Jugador ONLINE</bold></green>"
+    status-offline: "<gold><bold>● Jugador OFFLINE</bold></gold>"
+    status-online-lore-1: "<gray>Sincronización en tiempo real activa.</gray>"
+    status-online-lore-2: "<yellow>Cualquier cambio se aplica al instante.</yellow>"
+    status-offline-lore-1: "<gray>Editando archivo .dat del jugador.</gray>"
+    status-offline-lore-2: "<yellow>Se guarda automáticamente en disco</yellow>"
+    status-offline-lore-3: "<yellow>y se sincroniza si el jugador entra.</yellow>"
+    armor-helmet-name: "<aqua><bold>⬇ Casco (Cabeza)</bold></aqua>"
+    armor-helmet-lore: "<gray>Coloca el casco en el slot inferior (45)</gray>"
+    armor-chestplate-name: "<aqua><bold>⬇ Peto (Pecho)</bold></aqua>"
+    armor-chestplate-lore: "<gray>Coloca el peto en el slot inferior (46)</gray>"
+    armor-leggings-name: "<aqua><bold>⬇ Grebas (Piernas)</bold></aqua>"
+    armor-leggings-lore: "<gray>Coloca las grebas en el slot inferior (47)</gray>"
+    armor-boots-name: "<aqua><bold>⬇ Botas (Pies)</bold></aqua>"
+    armor-boots-lore: "<gray>Coloca las botas en el slot inferior (48)</gray>"
+    offhand-name: "<light_purple><bold>⬇ Mano Secundaria (Offhand)</bold></light_purple>"
+    offhand-lore: "<gray>El slot 50 debajo contiene la Offhand</gray>"
+    mainhand-name: "<gold><bold>⬇ Mano Principal (Hotbar #<slot>)</bold></gold>"
+    mainhand-lore-1: "<gray>El slot 52 es una previsualización de solo lectura</gray>"
+    mainhand-lore-2: "<yellow>Edita la mano desde el slot <slot> de la hotbar</yellow>"
+    stats-title: "<aqua><bold>Datos de <target></bold></aqua>"
+    stats-uuid: "<gray>UUID: </gray><white><uuid></white>"
+    stats-health: "<gray>Salud: </gray><red><health> ❤</red>"
+    stats-food: "<gray>Comida: </gray><gold><food> / 20</gold>"
+    stats-level: "<gray>Nivel XP: </gray><green><level></green>"
+    stats-slot: "<gray>Slot Hotbar Activo: </gray><yellow>#<slot></yellow>"
+    ender-button: "<dark_purple><bold>Abrir Ender Chest</bold></dark_purple>"
+    ender-button-lore-1: "<gray>Haz clic para inspeccionar el</gray>"
+    ender-button-lore-2: "<light_purple>Ender Chest de <target></light_purple>"
+    separator-armor: "<dark_gray>⬅ Armadura | Offhand ➡</dark_gray>"
+    separator-offhand: "<dark_gray>⬅ Offhand | Mano Principal ➡</dark_gray>"
+    footer-name: "<gold>⬅ Mano Principal (Hotbar #<slot>)</gold>"
+    footer-lore-1: "<gray>Filas 1-3: Inventario (Slots 9-35)</gray>"
+    footer-lore-2: "<gray>Fila 4: Hotbar (Slots 0-8)</gray>"
+    footer-lore-3: "<gray>Fila 6: Armadura, Offhand y Mano Principal</gray>"
+  ender-gui:
+    title-online: "<dark_purple>Ender Chest: </dark_purple><light_purple><bold><target></bold></light_purple> <green>(Online)</green>"
+    title-offline: "<dark_purple>Ender Chest: </dark_purple><light_purple><bold><target></bold></light_purple> <red>(Offline)</red>"
+    back-name: "<yellow><bold>⬅ Volver al Inventario Principal</bold></yellow>"
+    back-lore-1: "<gray>Haz clic (o pulsa ESC) para regresar</gray>"
+    back-lore-2: "<gold>al inventario y equipamiento de <target></gold>"
+    status-online: "<green><bold>● Jugador ONLINE</bold></green>"
+    status-offline: "<gold><bold>● Jugador OFFLINE</bold></gold>"
+    status-online-lore: "<gray>Ender Chest sincronizado en tiempo real.</gray>"
+    status-offline-lore-1: "<gray>Editando Ender Chest en archivo .dat.</gray>"
+    status-offline-lore-2: "<yellow>Se guarda automáticamente al editar.</yellow>"
+    close-name: "<red><bold>✖ Cerrar Ventana</bold></red>"
+    close-lore: "<gray>Haz clic para cerrar directamente.</gray>"
+
+# ----------------------------------------------------------
+# CreeperAsk
+# ----------------------------------------------------------
+creeperask:
+  status-active: "{prefix} CreeperAsk está <green>activado</green>."
+  status-inactive: "{prefix} CreeperAsk está <red>desactivado</red>."
+  enabled: "{prefix} CreeperAsk <green>activado</green>."
+  disabled: "{prefix} CreeperAsk <red>desactivado</red>."
+  usage: "{prefix} <yellow>Uso: /ndh creeper <activar|desactivar|estado></yellow>"
+  gui:
+    title: "¿Puedo explotar?"
+    accept: "<green>Sí, explota</green>"
+    deny: "<red>No, aléjate</red>"
+
+# ----------------------------------------------------------
+# Auditoría
+# ----------------------------------------------------------
+auditoria:
+  header: "<gold><bold>Auditoría</bold></gold> <gray>· <yellow><count></yellow> entradas · filtro: <filter></gray>"
+  entry-ok: "<dark_gray>[</dark_gray><gray><time></gray><dark_gray>]</dark_gray> <yellow><actor></yellow> <gray><action></gray> <white><target></white> <green>OK</green>"
+  entry-fail: "<dark_gray>[</dark_gray><gray><time></gray><dark_gray>]</dark_gray> <yellow><actor></yellow> <gray><action></gray> <white><target></white> <red>FALLO</red>"
+  detail: "<dark_gray>    <world> <location> <details></dark_gray>"
+  no-results: "{prefix} <gray>No hay entradas que coincidan con el filtro.</gray>"
+  usage: "{prefix} <yellow>Uso: /ndh auditoria [jugador <nombre>|staff <nombre>|buscar <texto>|estado]</yellow>"
+  status-enabled: "{prefix} <gray>Auditoría <green>activa</green> · <yellow><files></yellow> archivos · <yellow><size></yellow> · retención <yellow><retention></yellow> días · <dark_gray><directory></dark_gray></gray>"
+  status-disabled: "{prefix} <gray>Auditoría <red>desactivada</red> · <yellow><files></yellow> archivos · <yellow><size></yellow> · retención <yellow><retention></yellow> días · <dark_gray><directory></dark_gray></gray>"
+  filter-latest: "últimas entradas"
+  filter-target: "jugador <value>"
+  filter-actor: "staff <value>"
+  filter-search: "búsqueda <value>"

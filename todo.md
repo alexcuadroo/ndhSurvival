@@ -3,7 +3,7 @@
 Tablero de trabajo. La Fase 0 está aplicada y compilada; las fases siguientes
 quedan pendientes de decisión.
 
-Última actualización: 2026-12-02.
+Última actualización: 2026-12-03.
 
 ---
 
@@ -102,8 +102,24 @@ quedan pendientes de decisión.
 - [ ] `/ndh respaldo crear|listar|restaurar`.
 - [x] `/ndh tpa` y `/ndh tpaqui`.
 - [ ] `/ndh hogar` y `/ndh hogares`.
-- [ ] Auditoría básica de acciones administrativas.
-- [ ] `messages.yml` con los textos de InvSee, CreeperAsk y GUI.
+- [x] Auditoría básica de acciones administrativas.
+- [x] `messages.yml` con los textos de InvSee, CreeperAsk y GUI.
+
+### Implementado: mensajes y auditoría
+
+- [x] `MessageService` con `messages.yml` empaquetado, sobrescritura por
+      servidor y recarga en caliente vía `/ndh recargar`.
+- [x] Placeholders seguros (`<clave>`) para no permitir inyección de
+      MiniMessage desde nombres de jugador.
+- [x] Textos de InvSee, CreeperAsk y GUI de ambos módulos migrados.
+- [x] `AuditService` con JSONL diario en `plugins/ndhSurvival/auditoria/`.
+- [x] `/ndh auditoria [jugador|staff|buscar|estado]` con permiso
+      `ndh.auditoria.ver`.
+- [x] Registro de cambios de módulo, recargas, apertura/edición de
+      inventarios y Ender Chest, RTP forzado, limpieza manual, CreeperAsk y
+      progresión.
+- [x] Retención configurable y límite de resultados (`auditoria.*`).
+- [x] Tests de `MessageService` y `AuditService`.
 
 ### Implementado: TPA
 

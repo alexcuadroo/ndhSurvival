@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.invsee.gui;
 
+import dev.ndh.survival.core.message.MessageService;
 import dev.ndh.survival.modules.invsee.model.PlayerInventoryData;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -15,6 +16,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class InvSeeHolder implements InventoryHolder {
@@ -34,22 +36,24 @@ public class InvSeeHolder implements InventoryHolder {
 
     private final UUID targetUuid;
     private final String targetName;
+    private final MessageService messages;
     private final Inventory inventory;
     private PlayerInventoryData backingData;
     private boolean online;
     private boolean updating = false;
     private boolean modificationPending = false;
 
-    public InvSeeHolder(UUID targetUuid, String targetName, PlayerInventoryData initialData, boolean online) {
+    public InvSeeHolder(UUID targetUuid, String targetName, PlayerInventoryData initialData, boolean online,
+                        MessageService messages) {
         this.targetUuid = targetUuid;
         this.targetName = targetName;
         this.backingData = initialData;
         this.online = online;
+        this.messages = messages;
 
-        Component title = Component.text("Inventario: ", NamedTextColor.DARK_GRAY)
-                .append(Component.text(targetName, NamedTextColor.GOLD, TextDecoration.BOLD))
-                .append(Component.text(online ? " (Online)" : " (Offline)",
-                        online ? NamedTextColor.GREEN : NamedTextColor.RED));
+        Component title = messages.component(
+                online ? "invsee.gui.title-online" : "invsee.gui.title-offline",
+                Map.of("target", targetName));
 
         this.inventory = Bukkit.createInventory(this, GUI_SIZE, title);
         refreshGuiFromBackingData();
@@ -227,66 +231,60 @@ public class InvSeeHolder implements InventoryHolder {
         }
 
         inventory.setItem(36, createPane(Material.BLUE_STAINED_GLASS_PANE,
-                Component.text("⬇ Casco (Cabeza)", NamedTextColor.AQUA, TextDecoration.BOLD),
-                List.of(Component.text("Coloca el casco en el slot inferior (45)", NamedTextColor.GRAY))));
+                messages.component("invsee.gui.armor-helmet-name"),
+                List.of(messages.component("invsee.gui.armor-helmet-lore"))));
         inventory.setItem(37, createPane(Material.BLUE_STAINED_GLASS_PANE,
-                Component.text("⬇ Peto (Pecho)", NamedTextColor.AQUA, TextDecoration.BOLD),
-                List.of(Component.text("Coloca el peto en el slot inferior (46)", NamedTextColor.GRAY))));
+                messages.component("invsee.gui.armor-chestplate-name"),
+                List.of(messages.component("invsee.gui.armor-chestplate-lore"))));
         inventory.setItem(38, createPane(Material.BLUE_STAINED_GLASS_PANE,
-                Component.text("⬇ Grebas (Piernas)", NamedTextColor.AQUA, TextDecoration.BOLD),
-                List.of(Component.text("Coloca las grebas en el slot inferior (47)", NamedTextColor.GRAY))));
+                messages.component("invsee.gui.armor-leggings-name"),
+                List.of(messages.component("invsee.gui.armor-leggings-lore"))));
         inventory.setItem(39, createPane(Material.BLUE_STAINED_GLASS_PANE,
-                Component.text("⬇ Botas (Pies)", NamedTextColor.AQUA, TextDecoration.BOLD),
-                List.of(Component.text("Coloca las botas en el slot inferior (48)", NamedTextColor.GRAY))));
+                messages.component("invsee.gui.armor-boots-name"),
+                List.of(messages.component("invsee.gui.armor-boots-lore"))));
 
         Material statusMat = online ? Material.LIME_STAINED_GLASS_PANE : Material.ORANGE_STAINED_GLASS_PANE;
-        Component statusTitle = online
-                ? Component.text("● Jugador ONLINE", NamedTextColor.GREEN, TextDecoration.BOLD)
-                : Component.text("● Jugador OFFLINE", NamedTextColor.GOLD, TextDecoration.BOLD);
+        Component statusTitle = messages.component(
+                online ? "invsee.gui.status-online" : "invsee.gui.status-offline");
         List<Component> statusLore = online
                 ? List.of(
-                Component.text("Sincronización en tiempo real activa.", NamedTextColor.GRAY),
-                Component.text("Cualquier cambio se aplica al instante.", NamedTextColor.YELLOW))
+                messages.component("invsee.gui.status-online-lore-1"),
+                messages.component("invsee.gui.status-online-lore-2"))
                 : List.of(
-                Component.text("Editando archivo .dat del jugador.", NamedTextColor.GRAY),
-                Component.text("Se guarda automáticamente en disco", NamedTextColor.YELLOW),
-                Component.text("y se sincroniza si el jugador entra.", NamedTextColor.YELLOW));
+                messages.component("invsee.gui.status-offline-lore-1"),
+                messages.component("invsee.gui.status-offline-lore-2"),
+                messages.component("invsee.gui.status-offline-lore-3"));
         inventory.setItem(SLOT_STATUS_INFO, createPane(statusMat, statusTitle, statusLore));
 
         inventory.setItem(41, createPane(Material.PURPLE_STAINED_GLASS_PANE,
-                Component.text("⬇ Mano Secundaria (Offhand)", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD),
-                List.of(Component.text("El slot 50 debajo contiene la Offhand", NamedTextColor.GRAY))));
+                messages.component("invsee.gui.offhand-name"),
+                List.of(messages.component("invsee.gui.offhand-lore"))));
 
         int heldSlot = backingData.getSelectedHotbarSlot();
+        Map<String, String> slotPlaceholder = Map.of("slot", String.valueOf(heldSlot + 1));
         inventory.setItem(42, createPane(Material.YELLOW_STAINED_GLASS_PANE,
-                Component.text("⬇ Mano Principal (Hotbar #" + (heldSlot + 1) + ")", NamedTextColor.GOLD, TextDecoration.BOLD),
+                messages.component("invsee.gui.mainhand-name", slotPlaceholder),
                 List.of(
-                        Component.text("El slot 52 es una previsualización de solo lectura", NamedTextColor.GRAY),
-                        Component.text("Edita la mano desde el slot " + (heldSlot + 1) + " de la hotbar", NamedTextColor.YELLOW)
-                )));
+                        messages.component("invsee.gui.mainhand-lore-1"),
+                        messages.component("invsee.gui.mainhand-lore-2", slotPlaceholder))));
 
+        Map<String, String> statsPlaceholders = Map.of(
+                "target", targetName,
+                "uuid", targetUuid.toString(),
+                "health", String.format("%.1f", backingData.getHealth()),
+                "food", String.valueOf(backingData.getFoodLevel()),
+                "level", String.valueOf(backingData.getExpLevel()),
+                "slot", String.valueOf(heldSlot + 1));
         ItemStack statsItem = new ItemStack(Material.BOOK);
         ItemMeta statsMeta = statsItem.getItemMeta();
         if (statsMeta != null) {
-            statsMeta.displayName(Component.text("Datos de " + targetName, NamedTextColor.AQUA, TextDecoration.BOLD)
-                    .decoration(TextDecoration.ITALIC, false));
+            statsMeta.displayName(messages.component("invsee.gui.stats-title", statsPlaceholders));
             statsMeta.lore(List.of(
-                    Component.text("UUID: ", NamedTextColor.GRAY)
-                            .append(Component.text(targetUuid.toString(), NamedTextColor.WHITE))
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Salud: ", NamedTextColor.GRAY)
-                            .append(Component.text(String.format("%.1f ❤", backingData.getHealth()), NamedTextColor.RED))
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Comida: ", NamedTextColor.GRAY)
-                            .append(Component.text(backingData.getFoodLevel() + " / 20", NamedTextColor.GOLD))
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Nivel XP: ", NamedTextColor.GRAY)
-                            .append(Component.text(String.valueOf(backingData.getExpLevel()), NamedTextColor.GREEN))
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Slot Hotbar Activo: ", NamedTextColor.GRAY)
-                            .append(Component.text("#" + (heldSlot + 1), NamedTextColor.YELLOW))
-                            .decoration(TextDecoration.ITALIC, false)
-            ));
+                    messages.component("invsee.gui.stats-uuid", statsPlaceholders),
+                    messages.component("invsee.gui.stats-health", statsPlaceholders),
+                    messages.component("invsee.gui.stats-food", statsPlaceholders),
+                    messages.component("invsee.gui.stats-level", statsPlaceholders),
+                    messages.component("invsee.gui.stats-slot", statsPlaceholders)));
             statsItem.setItemMeta(statsMeta);
         }
         inventory.setItem(SLOT_STATS_INFO, statsItem);
@@ -294,29 +292,25 @@ public class InvSeeHolder implements InventoryHolder {
         ItemStack enderBtn = new ItemStack(Material.ENDER_CHEST);
         ItemMeta enderMeta = enderBtn.getItemMeta();
         if (enderMeta != null) {
-            enderMeta.displayName(Component.text("Abrir Ender Chest", NamedTextColor.DARK_PURPLE, TextDecoration.BOLD)
-                    .decoration(TextDecoration.ITALIC, false));
+            Map<String, String> targetPlaceholder = Map.of("target", targetName);
+            enderMeta.displayName(messages.component("invsee.gui.ender-button", targetPlaceholder));
             enderMeta.lore(List.of(
-                    Component.text("Haz clic para inspeccionar el", NamedTextColor.GRAY)
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Ender Chest de " + targetName, NamedTextColor.LIGHT_PURPLE)
-                            .decoration(TextDecoration.ITALIC, false)
-            ));
+                    messages.component("invsee.gui.ender-button-lore-1", targetPlaceholder),
+                    messages.component("invsee.gui.ender-button-lore-2", targetPlaceholder)));
             enderBtn.setItemMeta(enderMeta);
         }
         inventory.setItem(SLOT_ENDERCHEST_BTN, enderBtn);
 
         inventory.setItem(49, createPane(Material.BLACK_STAINED_GLASS_PANE,
-                Component.text("⬅ Armadura | Offhand ➡", NamedTextColor.DARK_GRAY), List.of()));
+                messages.component("invsee.gui.separator-armor"), List.of()));
         inventory.setItem(51, createPane(Material.BLACK_STAINED_GLASS_PANE,
-                Component.text("⬅ Offhand | Mano Principal ➡", NamedTextColor.DARK_GRAY), List.of()));
+                messages.component("invsee.gui.separator-offhand"), List.of()));
         inventory.setItem(53, createPane(Material.BLACK_STAINED_GLASS_PANE,
-                Component.text("⬅ Mano Principal (Hotbar #" + (heldSlot + 1) + ")", NamedTextColor.GOLD),
+                messages.component("invsee.gui.footer-name", slotPlaceholder),
                 List.of(
-                        Component.text("Filas 1-3: Inventario (Slots 9-35)", NamedTextColor.GRAY),
-                        Component.text("Fila 4: Hotbar (Slots 0-8)", NamedTextColor.GRAY),
-                        Component.text("Fila 6: Armadura, Offhand y Mano Principal", NamedTextColor.GRAY)
-                )));
+                        messages.component("invsee.gui.footer-lore-1"),
+                        messages.component("invsee.gui.footer-lore-2"),
+                        messages.component("invsee.gui.footer-lore-3"))));
     }
 
     private ItemStack createPane(Material material, Component name, List<Component> lore) {

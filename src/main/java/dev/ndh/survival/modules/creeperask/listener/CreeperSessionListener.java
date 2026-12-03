@@ -65,7 +65,7 @@ public final class CreeperSessionListener implements Listener {
                 && this.sessionManager.hasSession(player.getUniqueId())) {
             this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                 if (player.isOnline() && this.sessionManager.hasSession(player.getUniqueId())) {
-                    GuiManager.open(player);
+                    GuiManager.open(player, this.module.getPlugin().getMessageService());
                 }
             });
         }

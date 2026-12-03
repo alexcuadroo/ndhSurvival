@@ -1,6 +1,7 @@
 package dev.ndh.survival.core.command.impl;
 
 import dev.ndh.survival.NdhSurvivalPlugin;
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.core.module.SurvivalModule;
 import net.kyori.adventure.text.Component;
@@ -12,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
 
@@ -57,8 +59,13 @@ public final class RecargarSubCommand implements NdhSubCommand {
         if (args.length == 0 || args[0].equalsIgnoreCase("todos") || args[0].equalsIgnoreCase("all")) {
             try {
                 plugin.getModuleManager().reloadAll();
+                plugin.getMessageService().reload();
+                plugin.getAuditService().reload();
+                plugin.getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "todos", true, Map.of());
                 sender.sendMessage(MINI.deserialize("<green>[ndhSurvival] Configuración y todos los módulos fueron recargados correctamente.</green>"));
             } catch (RuntimeException exception) {
+                plugin.getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "todos", false,
+                        Map.of("error", String.valueOf(exception.getMessage())));
                 plugin.getLogger().log(Level.SEVERE, "No se pudo recargar la configuración global", exception);
                 sender.sendMessage(Component.text("[ndhSurvival] No se pudo recargar: " + exception.getMessage(),
                         NamedTextColor.RED));
@@ -77,8 +84,14 @@ public final class RecargarSubCommand implements NdhSubCommand {
         try {
             plugin.reloadConfig();
             module.onReload();
+            plugin.getMessageService().reload();
+            plugin.getAuditService().reload();
+            plugin.getAuditService().record(AuditAction.CONFIG_RELOAD, sender, module.getId(), true,
+                    Map.of("modulo", module.getId()));
             sender.sendMessage(MINI.deserialize("<green>[ndhSurvival] Módulo <yellow>" + module.getDisplayName() + "</yellow> recargado correctamente.</green>"));
         } catch (RuntimeException exception) {
+            plugin.getAuditService().record(AuditAction.CONFIG_RELOAD, sender, module.getId(), false,
+                    Map.of("modulo", module.getId(), "error", String.valueOf(exception.getMessage())));
             plugin.getLogger().log(Level.SEVERE, "No se pudo recargar el módulo " + module.getId(), exception);
             sender.sendMessage(Component.text("[ndhSurvival] No se pudo recargar " + module.getId() + ": "
                     + exception.getMessage(), NamedTextColor.RED));

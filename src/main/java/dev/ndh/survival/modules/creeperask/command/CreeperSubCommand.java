@@ -1,14 +1,15 @@
 package dev.ndh.survival.modules.creeperask.command;
 
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
+import dev.ndh.survival.core.message.MessageService;
 import dev.ndh.survival.modules.creeperask.CreeperAskModule;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Subcomando para administrar la funcionalidad de confirmación de creepers (/ndh creeper).
@@ -48,12 +49,11 @@ public final class CreeperSubCommand implements NdhSubCommand {
 
     @Override
     public void execute(CommandSender sender, String label, String[] args) {
+        MessageService messages = module.getPlugin().getMessageService();
+
         if (args.length == 0 || args[0].equalsIgnoreCase("estado") || args[0].equalsIgnoreCase("status")) {
-            boolean active = module.isEnabled();
-            sender.sendMessage(Component.text("CreeperAsk está ", NamedTextColor.YELLOW)
-                    .append(Component.text(active ? "activado" : "desactivado",
-                            active ? NamedTextColor.GREEN : NamedTextColor.RED))
-                    .append(Component.text(".", NamedTextColor.YELLOW)));
+            messages.send(sender,
+                    module.isEnabled() ? "creeperask.status-active" : "creeperask.status-inactive");
             return;
         }
 
@@ -61,12 +61,13 @@ public final class CreeperSubCommand implements NdhSubCommand {
         if (sub.equals("activar") || sub.equals("on") || sub.equals("desactivar") || sub.equals("off")) {
             boolean enable = sub.equals("activar") || sub.equals("on");
             module.setGloballyEnabled(enable);
-            sender.sendMessage(Component.text("CreeperAsk " + (enable ? "activado." : "desactivado."),
-                    enable ? NamedTextColor.GREEN : NamedTextColor.RED));
+            module.getPlugin().getAuditService().record(AuditAction.CREEPER_TOGGLE, sender, "creeperask", true,
+                    Map.of("estado", enable ? "activar" : "desactivar"));
+            messages.send(sender, enable ? "creeperask.enabled" : "creeperask.disabled");
             return;
         }
 
-        sender.sendMessage(Component.text("Uso: /ndh creeper <activar|desactivar|estado>", NamedTextColor.YELLOW));
+        messages.send(sender, "creeperask.usage");
     }
 
     @Override

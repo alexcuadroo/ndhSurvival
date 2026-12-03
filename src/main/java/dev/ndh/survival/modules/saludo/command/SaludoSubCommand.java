@@ -1,5 +1,6 @@
 package dev.ndh.survival.modules.saludo.command;
 
+import dev.ndh.survival.core.audit.AuditAction;
 import dev.ndh.survival.core.command.NdhSubCommand;
 import dev.ndh.survival.modules.saludo.SaludoModule;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -8,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Subcomando para administrar los títulos y mensajes de bienvenida (/ndh saludo).
@@ -67,6 +69,8 @@ public final class SaludoSubCommand implements NdhSubCommand {
         if (sub.equals("recargar") || sub.equals("reload")) {
             module.getPlugin().reloadConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.CONFIG_RELOAD, sender, "saludo", true,
+                    Map.of("modulo", "saludo"));
             sender.sendMessage(MINI_MESSAGE.deserialize("<green>[Saludo] Configuración recargada correctamente.</green>"));
             return;
         }
@@ -76,6 +80,8 @@ public final class SaludoSubCommand implements NdhSubCommand {
             module.getPlugin().getConfig().set("saludo.enabled", enabled);
             module.getPlugin().saveConfig();
             module.onReload();
+            module.getPlugin().getAuditService().record(AuditAction.MODULE_TOGGLE, sender, "saludo", true,
+                    Map.of("modulo", "saludo", "estado", enabled ? "activar" : "desactivar"));
             sender.sendMessage(MINI_MESSAGE.deserialize(
                     "<yellow>[Saludo] Bienvenida "
                             + (module.isEnabled() ? "<green>activada</green>." : "<red>desactivada</red> (revisa la configuración).")));

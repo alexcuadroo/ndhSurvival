@@ -1,15 +1,16 @@
 package dev.ndh.survival.modules.invsee.manager;
 
+import dev.ndh.survival.NdhSurvivalPlugin;
+import dev.ndh.survival.core.audit.AuditAction;
+import dev.ndh.survival.core.audit.AuditService;
+import dev.ndh.survival.core.message.MessageService;
 import dev.ndh.survival.modules.invsee.gui.EnderSeeHolder;
 import dev.ndh.survival.modules.invsee.gui.InvSeeHolder;
 import dev.ndh.survival.modules.invsee.model.PlayerInventoryData;
 import dev.ndh.survival.modules.invsee.storage.OfflineDataAccess;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Map;
 import java.util.Set;
@@ -18,8 +19,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class SessionManager {
 
-    private final JavaPlugin plugin;
+    private final NdhSurvivalPlugin plugin;
     private final OfflineDataAccess offlineDataAccess;
+    private final MessageService messages;
+    private final AuditService audit;
 
     private final Map<UUID, InvSeeHolder> activeInvSessions = new ConcurrentHashMap<>();
     private final Map<UUID, EnderSeeHolder> activeEnderSessions = new ConcurrentHashMap<>();
@@ -27,9 +30,11 @@ public class SessionManager {
     private final Set<UUID> programmaticSwitchingViewers = ConcurrentHashMap.newKeySet();
     private final Map<UUID, PlayerInventoryData> pendingOfflineEdits = new ConcurrentHashMap<>();
 
-    public SessionManager(JavaPlugin plugin, OfflineDataAccess offlineDataAccess) {
+    public SessionManager(NdhSurvivalPlugin plugin, OfflineDataAccess offlineDataAccess) {
         this.plugin = plugin;
         this.offlineDataAccess = offlineDataAccess;
+        this.messages = plugin.getMessageService();
+        this.audit = plugin.getAuditService();
     }
 
     public Map<UUID, InvSeeHolder> getActiveInvSessions() {
@@ -55,30 +60,32 @@ public class SessionManager {
                 existing.refreshGuiFromBackingData();
             }
             openInventorySafely(viewer, existing.getInventory());
+            auditOpen(viewer, targetUuid, targetName, AuditAction.INVSEE_OPEN, existing.isOnline());
             return;
         }
 
         if (onlineTarget != null && onlineTarget.isOnline()) {
             PlayerInventoryData data = getOrCreateSharedData(targetUuid, targetName, onlineTarget);
-            InvSeeHolder holder = new InvSeeHolder(targetUuid, targetName, data, true);
+            InvSeeHolder holder = new InvSeeHolder(targetUuid, targetName, data, true, messages);
             holder.pullFromOnlinePlayer(onlineTarget);
             holder.refreshGuiFromBackingData();
             activeInvSessions.put(targetUuid, holder);
             openInventorySafely(viewer, holder.getInventory());
+            auditOpen(viewer, targetUuid, targetName, AuditAction.INVSEE_OPEN, true);
             return;
         }
 
         if (!viewer.hasPermission("invsee.offline") && !viewer.hasPermission("ndh.admin")) {
-            viewer.sendMessage(Component.text("No tienes permiso para ver inventarios de jugadores desconectados.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.offline-no-permission-inventory");
             return;
         }
 
         if (!offlineDataAccess.hasPlayerData(targetUuid)) {
-            viewer.sendMessage(Component.text("El jugador '" + targetName + "' nunca ha entrado al servidor o no tiene archivo .dat.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.offline-no-data", Map.of("player", targetName));
             return;
         }
 
-        viewer.sendMessage(Component.text("Cargando datos offline de " + targetName + "...", NamedTextColor.GRAY));
+        messages.send(viewer, "invsee.loading-inventory", Map.of("player", targetName));
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             PlayerInventoryData loadedData = offlineDataAccess.loadOfflineData(targetUuid, targetName);
@@ -86,7 +93,7 @@ public class SessionManager {
                 if (!viewer.isOnline()) return;
 
                 if (loadedData == null) {
-                    viewer.sendMessage(Component.text("Error al leer el archivo de datos (.dat) de " + targetName + ".", NamedTextColor.RED));
+                    messages.send(viewer, "invsee.load-error", Map.of("player", targetName));
                     return;
                 }
 
@@ -98,7 +105,7 @@ public class SessionManager {
 
                 InvSeeHolder holder = activeInvSessions.computeIfAbsent(
                         targetUuid,
-                        k -> new InvSeeHolder(targetUuid, targetName, sharedData, isNowOnline)
+                        k -> new InvSeeHolder(targetUuid, targetName, sharedData, isNowOnline, messages)
                 );
 
                 if (nowOnline != null && isNowOnline) {
@@ -107,6 +114,7 @@ public class SessionManager {
                 }
                 holder.refreshGuiFromBackingData();
                 openInventorySafely(viewer, holder.getInventory());
+                auditOpen(viewer, targetUuid, targetName, AuditAction.INVSEE_OPEN, isNowOnline);
             });
         });
     }
@@ -131,32 +139,34 @@ public class SessionManager {
                 existing.refreshGuiFromBackingData();
             }
             openInventorySafely(viewer, existing.getInventory());
+            auditOpen(viewer, targetUuid, targetName, AuditAction.ENDERCHEST_OPEN, existing.isOnline());
             return;
         }
 
         if (onlineTarget != null && onlineTarget.isOnline()) {
             PlayerInventoryData data = getOrCreateSharedData(targetUuid, targetName, onlineTarget);
-            EnderSeeHolder holder = new EnderSeeHolder(targetUuid, targetName, data, true);
+            EnderSeeHolder holder = new EnderSeeHolder(targetUuid, targetName, data, true, messages);
             holder.pullFromOnlinePlayer(onlineTarget);
             holder.refreshGuiFromBackingData();
             activeEnderSessions.put(targetUuid, holder);
             openInventorySafely(viewer, holder.getInventory());
+            auditOpen(viewer, targetUuid, targetName, AuditAction.ENDERCHEST_OPEN, true);
             return;
         }
 
         if (!viewer.hasPermission("invsee.offline") && !viewer.hasPermission("ndh.admin")) {
             returnToInvSeeOnEnderClose.remove(viewer.getUniqueId());
-            viewer.sendMessage(Component.text("No tienes permiso para ver el Ender Chest de jugadores desconectados.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.offline-no-permission-ender");
             return;
         }
 
         if (!offlineDataAccess.hasPlayerData(targetUuid)) {
             returnToInvSeeOnEnderClose.remove(viewer.getUniqueId());
-            viewer.sendMessage(Component.text("El jugador '" + targetName + "' nunca ha entrado al servidor o no tiene archivo .dat.", NamedTextColor.RED));
+            messages.send(viewer, "invsee.offline-no-data", Map.of("player", targetName));
             return;
         }
 
-        viewer.sendMessage(Component.text("Cargando Ender Chest offline de " + targetName + "...", NamedTextColor.GRAY));
+        messages.send(viewer, "invsee.loading-ender", Map.of("player", targetName));
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             PlayerInventoryData loadedData = offlineDataAccess.loadOfflineData(targetUuid, targetName);
@@ -165,7 +175,7 @@ public class SessionManager {
 
                 if (loadedData == null) {
                     returnToInvSeeOnEnderClose.remove(viewer.getUniqueId());
-                    viewer.sendMessage(Component.text("Error al leer el archivo de datos (.dat) de " + targetName + ".", NamedTextColor.RED));
+                    messages.send(viewer, "invsee.load-error", Map.of("player", targetName));
                     return;
                 }
 
@@ -177,7 +187,7 @@ public class SessionManager {
 
                 EnderSeeHolder holder = activeEnderSessions.computeIfAbsent(
                         targetUuid,
-                        k -> new EnderSeeHolder(targetUuid, targetName, sharedData, isNowOnline)
+                        k -> new EnderSeeHolder(targetUuid, targetName, sharedData, isNowOnline, messages)
                 );
 
                 if (nowOnline != null && isNowOnline) {
@@ -186,6 +196,7 @@ public class SessionManager {
                 }
                 holder.refreshGuiFromBackingData();
                 openInventorySafely(viewer, holder.getInventory());
+                auditOpen(viewer, targetUuid, targetName, AuditAction.ENDERCHEST_OPEN, isNowOnline);
             });
         });
     }
@@ -207,7 +218,7 @@ public class SessionManager {
         }
     }
 
-    public void handleInvSeeGuiModification(InvSeeHolder holder) {
+    public void handleInvSeeGuiModification(Player viewer, InvSeeHolder holder) {
         if (holder.isUpdating()) {
             holder.clearModificationPending();
             return;
@@ -217,7 +228,8 @@ public class SessionManager {
             holder.readGuiIntoBackingData();
 
             Player onlineTarget = Bukkit.getPlayer(holder.getTargetUuid());
-            if (onlineTarget != null && onlineTarget.isOnline()) {
+            boolean online = onlineTarget != null && onlineTarget.isOnline();
+            if (online) {
                 holder.setOnline(true);
                 holder.pushToOnlinePlayer(onlineTarget);
                 onlineTarget.updateInventory();
@@ -229,12 +241,13 @@ public class SessionManager {
                     offlineDataAccess.saveOfflineData(data, true, false);
                 });
             }
+            auditEdit(viewer, holder.getTargetUuid(), holder.getTargetName(), AuditAction.INVSEE_EDIT, online);
         } finally {
             holder.clearModificationPending();
         }
     }
 
-    public void handleEnderSeeGuiModification(EnderSeeHolder holder) {
+    public void handleEnderSeeGuiModification(Player viewer, EnderSeeHolder holder) {
         if (holder.isUpdating()) {
             holder.clearModificationPending();
             return;
@@ -244,7 +257,8 @@ public class SessionManager {
             holder.readGuiIntoBackingData();
 
             Player onlineTarget = Bukkit.getPlayer(holder.getTargetUuid());
-            if (onlineTarget != null && onlineTarget.isOnline()) {
+            boolean online = onlineTarget != null && onlineTarget.isOnline();
+            if (online) {
                 holder.setOnline(true);
                 holder.pushToOnlinePlayer(onlineTarget);
                 onlineTarget.updateInventory();
@@ -256,6 +270,7 @@ public class SessionManager {
                     offlineDataAccess.saveOfflineData(data, false, true);
                 });
             }
+            auditEdit(viewer, holder.getTargetUuid(), holder.getTargetName(), AuditAction.ENDERCHEST_EDIT, online);
         } finally {
             holder.clearModificationPending();
         }
@@ -291,7 +306,7 @@ public class SessionManager {
             invHolder.pullFromOnlinePlayer(joiningPlayer);
             invHolder.refreshGuiFromBackingData();
         } else if (pendingData != null) {
-            InvSeeHolder temp = new InvSeeHolder(uuid, joiningPlayer.getName(), pendingData, true);
+            InvSeeHolder temp = new InvSeeHolder(uuid, joiningPlayer.getName(), pendingData, true, messages);
             temp.pushToOnlinePlayer(joiningPlayer);
         }
 
@@ -302,7 +317,7 @@ public class SessionManager {
             enderHolder.pullFromOnlinePlayer(joiningPlayer);
             enderHolder.refreshGuiFromBackingData();
         } else if (pendingData != null) {
-            EnderSeeHolder tempEnder = new EnderSeeHolder(uuid, joiningPlayer.getName(), pendingData, true);
+            EnderSeeHolder tempEnder = new EnderSeeHolder(uuid, joiningPlayer.getName(), pendingData, true, messages);
             tempEnder.pushToOnlinePlayer(joiningPlayer);
         }
 
@@ -407,5 +422,18 @@ public class SessionManager {
             data.setSelectedHotbarSlot(onlineTarget.getInventory().getHeldItemSlot());
         }
         return data;
+    }
+
+    private void auditOpen(Player viewer, UUID targetUuid, String targetName, AuditAction action, boolean online) {
+        audit.record(action, viewer, targetName, true, Map.of(
+                "uuid", targetUuid.toString(),
+                "online", String.valueOf(online)));
+    }
+
+    private void auditEdit(Player viewer, UUID targetUuid, String targetName, AuditAction action, boolean online) {
+        audit.record(action, viewer, targetName, true, Map.of(
+                "uuid", targetUuid.toString(),
+                "online", String.valueOf(online),
+                "origen", "gui"));
     }
 }
