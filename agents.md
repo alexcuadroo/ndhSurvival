@@ -6,7 +6,7 @@ Bienvenido a la documentación técnica de **ndhSurvival**. Este archivo sirve c
 
 ## 1. Visión General de la Arquitectura
 
-`ndhSurvival` es un plugin modular para servidores Paper/Purpur (Minecraft 1.21.4+, compilado con Java 25) diseñado bajo los principios de **responsabilidad única (SRP)**, **alta cohesión** y **bajo acoplamiento**.
+`ndhSurvival` es un plugin modular para servidores Paper/Purpur (Minecraft 26.4+, compilado con Java 25) diseñado bajo los principios de **responsabilidad única (SRP)**, **alta cohesión** y **bajo acoplamiento**.
 
 Todas las funciones survival coexisten bajo un comando paraguas unificado: **`/ndh <subcomando>`**.
 
@@ -361,13 +361,13 @@ mvn test
 mvn clean package
 ```
 
-El artefacto generado se ubicará en `target/ndhSurvival-1.2.0.jar`.
+El artefacto generado se ubicará en `target/ndhSurvival-1.2.1.jar`.
 
 ---
 
 ## 7. Nulabilidad (JSpecify) y el análisis de `null` del IDE
 
-**Qué pasa:** Paper API 26.1 se publica con anotaciones **JSpecify** (`org.jspecify.annotations.NullMarked`) en sus paquetes `io.papermc.*`. Al abrir el proyecto en VS Code, el Language Server de Java (Eclipse JDT) activa automáticamente su análisis de nulabilidad (`java.compile.nullAnalysis.mode`), y entonces cada interacción entre **nuestro código** y las clases anotadas de Paper genera avisos del tipo:
+**Qué pasa:** Paper API 26.4 se publica con anotaciones **JSpecify** (`org.jspecify.annotations.NullMarked`) en sus paquetes `io.papermc.*`. Al abrir el proyecto en VS Code, el Language Server de Java (Eclipse JDT) activa automáticamente su análisis de nulabilidad (`java.compile.nullAnalysis.mode`), y entonces cada interacción entre **nuestro código** y las clases anotadas de Paper genera avisos del tipo:
 
 - `Null type safety (type annotations): The expression of type 'Sound' needs unchecked conversion to conform to '@NonNull Sound'`
 - `Unsafe null type conversion (type annotations): ... Optional<@NonNull Creeper> ... less-annotated type Optional<Creeper>`

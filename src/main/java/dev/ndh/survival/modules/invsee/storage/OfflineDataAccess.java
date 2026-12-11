@@ -29,7 +29,7 @@ import java.util.logging.Level;
 
 /**
  * Gestiona la lectura y escritura directa de archivos .dat de jugadores en world/playerdata/<uuid>.dat.
- * Compatible con Minecraft 26.1, 26.2 y 26.3 utilizando la API nativa de Paper (ItemStack#serializeAsBytes y
+ * Compatible con Minecraft 26.1, 26.2, 26.3 y 26.4 utilizando la API nativa de Paper (ItemStack#serializeAsBytes y
  * ItemStack#deserializeBytes) combinada con Adventure NBT para manipular el árbol NBT del jugador sin perder ningún dato.
  */
 public class OfflineDataAccess {
@@ -113,7 +113,7 @@ public class OfflineDataAccess {
                 }
             }
 
-            // 2. Leer compuesto "equipment" (estándar en 1.21.5+ y 26.1 / 26.2 / 26.3)
+            // 2. Leer compuesto "equipment" (estándar en 1.21.5+ y 26.1 / 26.2 / 26.3 / 26.4)
             if (root.keySet().contains("equipment")) {
                 CompoundBinaryTag equipment = root.getCompound("equipment");
 

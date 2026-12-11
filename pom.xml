@@ -6,7 +6,7 @@
 
     <groupId>dev.ndh</groupId>
     <artifactId>ndhSurvival</artifactId>
-    <version>1.2.0</version>
+    <version>1.2.1</version>
     <packaging>jar</packaging>
 
     <name>ndhSurvival</name>
@@ -18,8 +18,8 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <maven.compiler.release>25</maven.compiler.release>
-        <paper.version>26.1.2.build.74-stable</paper.version>
-        <paper.api-version>26.1</paper.api-version>
+        <paper.version>26.4.build.60-alpha</paper.version>
+        <paper.api-version>26.4</paper.api-version>
         <placeholderapi.version>2.12.3</placeholderapi.version>
         <mockito.version>5.20.0</mockito.version>
     </properties>
